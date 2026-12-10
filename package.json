@@ -5,25 +5,32 @@
   "workspaces": [
     "frontend",
     "backend",
-    "shared"
+    "shared",
+    "workers"
   ],
   "scripts": {
-    "dev": "cd frontend && npm run dev & cd backend && npm run dev",
-    "dev:frontend": "cd frontend && npm run dev",
-    "dev:backend": "cd backend && npm run dev",
-    "build": "npm run build:frontend && npm run build:backend",
-    "build:frontend": "cd frontend && npm run build",
-    "build:backend": "cd backend && npm run build",
-    "lint": "npm run lint:frontend && npm run lint:backend",
-    "lint:frontend": "cd frontend && npm run lint",
-    "lint:backend": "cd backend && npm run lint",
-    "typecheck": "npm run typecheck:frontend && npm run typecheck:backend",
-    "typecheck:frontend": "cd frontend && npm run typecheck",
-    "typecheck:backend": "cd backend && npm run typecheck",
-    "test": "npm run test:frontend && npm run test:backend",
-    "test:frontend": "cd frontend && npm test",
-    "test:backend": "cd backend && npm test",
-    "install:all": "cd frontend && npm install && cd ../backend && npm install && cd ../shared && npm install"
+    "dev": "concurrently -k -n frontend,backend \"npm run dev --workspace=@ui-studio/frontend\" \"npm run dev --workspace=@ui-studio/backend\"",
+    "dev:frontend": "npm run dev --workspace=@ui-studio/frontend",
+    "dev:backend": "npm run dev --workspace=@ui-studio/backend",
+    "dev:worker": "npm run dev --workspace=@ui-studio/workers",
+    "build": "npm run build:shared && npm run build:backend && npm run build:frontend && npm run build:worker",
+    "build:shared": "npm run build --workspace=@ui-studio/shared",
+    "build:frontend": "npm run build --workspace=@ui-studio/frontend",
+    "build:backend": "npm run build --workspace=@ui-studio/backend",
+    "build:worker": "npm run build --workspace=@ui-studio/workers",
+    "lint": "npm run lint:frontend",
+    "lint:frontend": "npm run lint --workspace=@ui-studio/frontend",
+    "typecheck": "npm run typecheck:shared && npm run typecheck:frontend && npm run typecheck:backend && npm run typecheck:worker",
+    "typecheck:shared": "npm run typecheck --workspace=@ui-studio/shared",
+    "typecheck:frontend": "npm run typecheck --workspace=@ui-studio/frontend",
+    "typecheck:backend": "npm run typecheck --workspace=@ui-studio/backend",
+    "typecheck:worker": "npm run typecheck --workspace=@ui-studio/workers",
+    "test": "npm run test:shared && npm run test:backend",
+    "test:shared": "npm run build:shared && node --test shared/test/design-schema.test.js",
+    "test:backend": "npm run test --workspace=@ui-studio/backend",
+    "install:all": "npm install"
   },
-  "devDependencies": {}
+  "devDependencies": {
+    "concurrently": "^10.1.0"
+  }
 }

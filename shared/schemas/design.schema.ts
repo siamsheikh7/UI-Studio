@@ -67,17 +67,22 @@ export const spacingSchema = z.object({
 // ---------------------------------------------------------------------------
 export const breakpointSchema = z.enum(["xs", "sm", "md", "lg", "xl", "2xl"]);
 
+const breakpointStyleSchema = z.object({
+  width: z.number().optional(),
+  height: z.number().optional(),
+  maxWidth: z.string().optional(),
+  maxHeight: z.string().optional(),
+  margin: spacingSchema.optional(),
+  padding: spacingSchema.optional(),
+});
+
 export const responsiveStyleSchema = z.object({
-  [breakpointSchema]: z
-    .object({
-      width: z.number().optional(),
-      height: z.number().optional(),
-      maxWidth: z.string().optional(),
-      maxHeight: z.string().optional(),
-      margin: spacingSchema.optional(),
-      padding: spacingSchema.optional(),
-    })
-    .optional(),
+  xs: breakpointStyleSchema.optional(),
+  sm: breakpointStyleSchema.optional(),
+  md: breakpointStyleSchema.optional(),
+  lg: breakpointStyleSchema.optional(),
+  xl: breakpointStyleSchema.optional(),
+  "2xl": breakpointStyleSchema.optional(),
 });
 
 // ---------------------------------------------------------------------------
@@ -105,7 +110,7 @@ export const assetRefSchema = z.object({
 // Animation definition
 // ---------------------------------------------------------------------------
 export const animationSchema = z.object({
-  name: z.string(),
+  name: z.string().default("animation"),
   type: z.enum(["fade", "slide", "scale", "rotate", "custom"]).default("fade"),
   duration: z.number().int().positive().default(300),
   easing: z.string().default("ease"),
@@ -212,7 +217,7 @@ export const designSchema = z.object({
   registeredComponents: z.record(z.string(), z.any()).default({}),
   // Export settings
   exportSettings: z.object({
-    target: z.enum(["nextjs", "html", "react", "html"]) .default("nextjs"),
+    target: z.enum(["nextjs", "html", "react"]).default("nextjs"),
     includeComponents: z.boolean().default(true),
     minify: z.boolean().default(false),
   }),
@@ -286,10 +291,24 @@ export function upgradeDesignSchema(
   design: z.infer<typeof designSchema>,
   newSchemaVersion: string
 ): z.infer<typeof designSchema> {
-  return design.refine(
-    (d) => d.schemaVersion === newSchemaVersion || d.schemaVersion < newSchemaVersion,
-    { message: "Design schema version is ahead of target" }
-  );
+  const parsedTarget = designVersion.safeParse(newSchemaVersion);
+  if (!parsedTarget.success) {
+    throw new Error("Target schema version must use semantic version format");
+  }
+
+  const currentParts = design.schemaVersion.split(".").map(Number);
+  const targetParts = newSchemaVersion.split(".").map(Number);
+  const isAhead = currentParts.some((part, index) => {
+    const targetPart = targetParts[index] ?? 0;
+    return part > targetPart && currentParts
+      .slice(0, index)
+      .every((previous, previousIndex) => previous === targetParts[previousIndex]);
+  });
+  if (isAhead) {
+    throw new Error("Design schema version is ahead of target");
+  }
+
+  return designSchema.parse({ ...design, schemaVersion: newSchemaVersion });
 }
 
 // Validate design and return errors

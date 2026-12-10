@@ -35,6 +35,7 @@ export interface AgentConfig {
 
 export abstract class BaseAgent {
   protected readonly config: AgentConfig;
+  private readonly startedAt = Date.now();
 
   constructor(config: AgentConfig) {
     this.config = config;
@@ -45,7 +46,7 @@ export abstract class BaseAgent {
   ): Promise<AgentResult>;
 
   getExecutionTime(): number {
-    return Date.now();
+    return Date.now() - this.startedAt;
   }
 
   validateDesign(design: unknown): boolean {

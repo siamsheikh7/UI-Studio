@@ -1,12 +1,22 @@
+import "dotenv/config";
 import { Queue, Worker } from "bullmq";
-import { connectRedis, RedisOptions } from "bullmq";
-import { AIProviderAdapter, AIRequest, AIResponse, ProviderConfig } from "@/ai/providers/provider.interface";
-import { createOpenAIAdapter } from "@/ai/providers/openai.provider";
-import { createGeminiAdapter } from "@/ai/providers/gemini.provider";
-import { createAnthropicAdapter } from "@/ai/providers/anthropic.provider";
-import { BaseAgent, AgentType, AgentConfig, AgentResult } from "@/ai/agents/agent.interface";
-import { designSchema } from "@/shared/schemas/design.schema";
-import type { z } from "zod";
+import { Redis } from "ioredis";
+import { resolve } from "node:path";
+import { pathToFileURL } from "node:url";
+import type {
+  AIProvider,
+  AIProviderAdapter,
+  AIRequest,
+} from "../backend/src/ai/providers/provider.interface.js";
+import { createOpenAIAdapter } from "../backend/src/ai/providers/openai.provider.js";
+import { createGeminiAdapter } from "../backend/src/ai/providers/gemini.provider.js";
+import { createAnthropicAdapter } from "../backend/src/ai/providers/anthropic.provider.js";
+import {
+  BaseAgent,
+  type AgentConfig,
+  type AgentResult,
+} from "../backend/src/ai/agents/agent.interface.js";
+import { designSchema } from "../shared/schemas/design.schema.js";
 
 // ============================================================
 // AI Worker Configuration
@@ -15,60 +25,51 @@ import type { z } from "zod";
 // Supports multiple AI providers through adapter pattern
 // ============================================================
 
-// Redis connection - optional, gracefully handles missing Redis
-let redisConnection: any;
+const redisConnection = process.env.REDIS_URL
+  ? new Redis(process.env.REDIS_URL, { maxRetriesPerRequest: null })
+  : null;
 
-try {
-  const redisUrl = process.env.REDIS_URL;
-  if (redisUrl) {
-    redisConnection = await connectRedis({ url: redisUrl });
-    console.log("🔴 Redis connected for AI worker");
-  } else {
-    console.log("⚠️  No Redis URL configured. AI worker running without Redis.");
-    redisConnection = { close: async () => {} };
+const configuredProvider = process.env.AI_PROVIDER;
+const DEFAULT_PROVIDER: AIProvider =
+  configuredProvider === "openai" ||
+  configuredProvider === "gemini" ||
+  configuredProvider === "anthropic"
+    ? configuredProvider
+    : "anthropic";
+
+function getProvider(provider: AIProvider): AIProviderAdapter {
+  const apiKey =
+    provider === "openai"
+      ? process.env.OPENAI_API_KEY
+      : provider === "gemini"
+        ? process.env.GEMINI_API_KEY
+        : process.env.ANTHROPIC_API_KEY;
+  if (!apiKey) {
+    throw new Error(`Missing API key for configured AI provider: ${provider}`);
   }
-} catch (error) {
-  console.warn("⚠️  Redis connection failed. AI worker running without Redis.");
-  redisConnection = { close: async () => {} };
+
+  const config = {
+    apiKey,
+    model:
+      provider === "openai"
+        ? process.env.OPENAI_MODEL ?? "gpt-4o-mini"
+        : provider === "gemini"
+          ? process.env.GEMINI_MODEL ?? "gemini-2.5-flash"
+          : process.env.ANTHROPIC_MODEL ?? "claude-sonnet-4-20250514",
+    temperature: 0.7,
+    maxTokens: 4000,
+    timeout: 60_000,
+  };
+
+  switch (provider) {
+    case "openai":
+      return createOpenAIAdapter(config);
+    case "gemini":
+      return createGeminiAdapter(config);
+    case "anthropic":
+      return createAnthropicAdapter(config);
+  }
 }
-
-// AI Provider adapters
-const openAIAdapter: AIProviderAdapter = createOpenAIAdapter({
-  provider: "openai",
-  apiKey: process.env.OPENAI_API_KEY || "",
-  model: "gpt-4o-mini",
-  temperature: 0.7,
-  maxTokens: 4000,
-  timeout: 60000,
-});
-
-const geminiAdapter: AIProviderAdapter = createGeminiAdapter({
-  provider: "gemini",
-  apiKey: process.env.GEMINI_API_KEY || "",
-  model: "gemini-1.5-flash",
-  temperature: 0.7,
-  maxTokens: 4000,
-  timeout: 60000,
-});
-
-const anthropicAdapter: AIProviderAdapter = createAnthropicAdapter({
-  provider: "anthropic",
-  apiKey: process.env.ANTHROPIC_API_KEY || "",
-  model: "claude-3-5-sonnet-20240620",
-  temperature: 0.7,
-  maxTokens: 4000,
-  timeout: 60000,
-});
-
-// Provider map
-const providerMap: Record<string, AIProviderAdapter> = {
-  openai: openAIAdapter,
-  gemini: geminiAdapter,
-  anthropic: anthropicAdapter,
-};
-
-// Default provider
-const DEFAULT_PROVIDER = "anthropic";
 
 // ============================================================
 // Agent Implementations
@@ -97,7 +98,6 @@ Return a structured JSON with the project plan.`;
 
       const request: AIRequest = {
         provider: DEFAULT_PROVIDER,
-        model: "claude-3-5-sonnet-20240620",
         prompt: `User requirements: ${requirements || "Not provided"}`,
 
         systemPrompt,
@@ -105,7 +105,7 @@ Return a structured JSON with the project plan.`;
         temperature: 0.3,
       };
 
-      const response = await providerMap[DEFAULT_PROVIDER].sendRequest(request);
+      const response = await getProvider(DEFAULT_PROVIDER).sendRequest(request);
 
       if (!response.success) {
         return this.errorResult("Failed to analyze requirements");
@@ -126,8 +126,8 @@ Return a structured JSON with the project plan.`;
         { requirementsAnalysis: response.content },
         design
       );
-    } catch (error: any) {
-      return this.errorResult(error.message || "Project manager agent failed");
+    } catch (error) {
+      return this.errorResult(getErrorMessage(error, "Project manager agent failed"));
     }
   }
 }
@@ -154,7 +154,6 @@ Return a structured analysis in JSON format.`;
 
       const request: AIRequest = {
         provider: DEFAULT_PROVIDER,
-        model: "claude-3-5-sonnet-20240620",
         prompt: `User requirements: ${requirements || "Not provided"}`,
 
         systemPrompt,
@@ -162,7 +161,7 @@ Return a structured analysis in JSON format.`;
         temperature: 0.3,
       };
 
-      const response = await providerMap[DEFAULT_PROVIDER].sendRequest(request);
+      const response = await getProvider(DEFAULT_PROVIDER).sendRequest(request);
 
       if (!response.success) {
         return this.errorResult("Failed to analyze requirements");
@@ -181,8 +180,8 @@ Return a structured analysis in JSON format.`;
         { requirementsAnalysis: response.content },
         analysis as any
       );
-    } catch (error: any) {
-      return this.errorResult(error.message || "Requirement analysis agent failed");
+    } catch (error) {
+      return this.errorResult(getErrorMessage(error, "Requirement analysis agent failed"));
     }
   }
 }
@@ -190,7 +189,7 @@ Return a structured analysis in JSON format.`;
 /**
  * UI/UX Designer Agent - Generates design JSON
  */
-classuiDesignerAgent extends BaseAgent {
+class UIDesignerAgent extends BaseAgent {
   async execute(input: Record<string, unknown>): Promise<AgentResult> {
     const { requirements, stylePreferences, existingDesign } = input;
 
@@ -211,7 +210,6 @@ Return ONLY valid JSON that conforms to the Design JSON schema. No explanatory t
 
       const request: AIRequest = {
         provider: DEFAULT_PROVIDER,
-        model: "claude-3-5-sonnet-20240620",
         prompt: `Style preferences: ${stylePreferences || "Dark SaaS with burgundy accents"}\n\nRequirements: ${requirements || "Not provided"}`,
 
         systemPrompt,
@@ -219,7 +217,7 @@ Return ONLY valid JSON that conforms to the Design JSON schema. No explanatory t
         temperature: 0.4,
       };
 
-      const response = await providerMap[DEFAULT_PROVIDER].sendRequest(request);
+      const response = await getProvider(DEFAULT_PROVIDER).sendRequest(request);
 
       if (!response.success) {
         return this.errorResult("Failed to generate design");
@@ -230,8 +228,9 @@ Return ONLY valid JSON that conforms to the Design JSON schema. No explanatory t
         design = designSchema.parse(JSON.parse(response.content));
       } catch (error) {
         // If Zod validation fails, try to salvage what we can
-        console.warn("Design schema validation warning:", error.message);
-        design = { rawContent: response.content, schemaErrors: error.message };
+        const message = getErrorMessage(error, "Design schema validation failed");
+        console.warn("Design schema validation warning:", message);
+        design = { rawContent: response.content, schemaErrors: message };
       }
 
       const executionTime = Date.now() - start;
@@ -240,8 +239,8 @@ Return ONLY valid JSON that conforms to the Design JSON schema. No explanatory t
         { designJson: response.content },
         design
       );
-    } catch (error: any) {
-      return this.errorResult(error.message || "UI/UX designer agent failed");
+    } catch (error) {
+      return this.errorResult(getErrorMessage(error, "UI/UX designer agent failed"));
     }
   }
 }
@@ -263,7 +262,7 @@ export interface AIJobData {
   designId?: string;
   requirements?: string;
   preferences?: Record<string, unknown>;
-  design?: any;
+  design?: unknown;
   agent?: string;
   prompt?: string;
 }
@@ -274,40 +273,34 @@ export interface AIJobData {
 
 const QUEUE_NAME = "ai-jobs";
 
-// Create queue (handles missing Redis gracefully)
-let queue: Queue | null = null;
-
-try {
-  queue = new Queue(QUEUE_NAME, {
-    connection: redisConnection,
-    // Attempt to create queue even without full Redis
-    // Jobs will be lost on restart without proper Redis
-  });
-  console.log(`📋 AI job queue "${QUEUE_NAME}" initialized`);
-} catch (error) {
-  console.warn("⚠️  Could not initialize AI job queue:", error.message);
-  queue = {
-    add: async () => { throw new Error("Queue not available without Redis"); },
-    process: async () => { throw new Error("Queue not available without Redis"); },
-    close: async () => {},
-  };
-}
+const queue: Queue | null = redisConnection
+  ? new Queue(QUEUE_NAME, { connection: redisConnection })
+  : null;
 
 // ============================================================
 // Worker Processes
 // ============================================================
 
-/**
- * AI Job Worker - Processes jobs from the BullMQ queue
- */
-export async function startAIWorker() {
-  if (!queue) {
-    console.warn("⚠️  AI worker cannot start: Queue not available");
-    return;
+function getErrorMessage(error: unknown, fallback: string): string {
+  return error instanceof Error ? error.message : fallback;
+}
+
+function getModelForConfiguredProvider(): string {
+  if (DEFAULT_PROVIDER === "openai") {
+    return process.env.OPENAI_MODEL ?? "gpt-4o-mini";
+  }
+  if (DEFAULT_PROVIDER === "gemini") {
+    return process.env.GEMINI_MODEL ?? "gemini-2.5-flash";
+  }
+  return process.env.ANTHROPIC_MODEL ?? "claude-sonnet-4-20250514";
+}
+
+export async function startAIWorker(): Promise<Worker> {
+  if (!queue || !redisConnection) {
+    throw new Error("REDIS_URL is required to start the AI worker");
   }
 
-  console.log("🤖 Starting AI worker...");
-
+  console.log("Starting AI worker");
   const worker = new Worker(QUEUE_NAME, async (job) => {
     const { jobType, ...jobData } = job.data as AIJobData;
 
@@ -318,40 +311,43 @@ export async function startAIWorker() {
 
       switch (jobType) {
         case "generate-design":
-          const generateAgent = new uiDesignerAgent({
+          const generateAgent = new UIDesignerAgent({
             name: "UI Designer",
+            description: "Generates a validated website design",
             agentType: "ui-designer",
-            model: "claude-3-5-sonnet-20240620",
+            model: getModelForConfiguredProvider(),
             temperature: 0.4,
             maxTokens: 6000,
             timeout: 120000,
           });
-          result = await generateAgent.execute(jobData as Record<string, unknown>);
+          result = await generateAgent.execute(jobData);
           break;
 
         case "analyze-requirements":
           const reqAgent = new RequirementAnalysisAgent({
             name: "Requirement Analyzer",
+            description: "Analyzes website requirements",
             agentType: "requirement-analysis",
-            model: "claude-3-5-sonnet-20240620",
+            model: getModelForConfiguredProvider(),
             temperature: 0.3,
             maxTokens: 2000,
             timeout: 60000,
           });
-          result = await reqAgent.execute(jobData as Record<string, unknown>);
+          result = await reqAgent.execute(jobData);
           break;
 
         case "modify-section":
           // Use UI designer for section modifications
-          const modifyAgent = new uiDesignerAgent({
+          const modifyAgent = new UIDesignerAgent({
             name: "Section Modifier",
+            description: "Updates a website design section",
             agentType: "ui-designer",
-            model: "claude-3-5-sonnet-20240620",
+            model: getModelForConfiguredProvider(),
             temperature: 0.5,
             maxTokens: 4000,
             timeout: 60000,
           });
-          result = await modifyAgent.execute(jobData as Record<string, unknown>);
+          result = await modifyAgent.execute(jobData);
           break;
 
         case "preview-design":
@@ -379,7 +375,7 @@ export async function startAIWorker() {
         default:
           result = {
             success: false,
-            agent: jobType as string,
+            agent: "self-healing",
             message: `Unknown job type: ${jobType}`,
             error: `Unknown job type: ${jobType}`,
             executionTime: 0,
@@ -393,24 +389,20 @@ export async function startAIWorker() {
 
       return result;
 
-    } catch (error: any) {
-      console.error(`❌ Job failed: ${jobType}`, error.message);
+    } catch (error) {
+      const message = getErrorMessage(error, "Unknown worker error");
+      console.error(`Job failed: ${jobType}`, message);
       return {
         success: false,
-        agent: jobType as string,
-        message: `Job failed: ${error.message}`,
-        error: error.message,
+        agent: "self-healing",
+        message: `Job failed: ${message}`,
+        error: message,
         executionTime: 0,
       };
     }
   }, {
     connection: redisConnection,
-    // Process only 1 job at a time per worker to avoid overload
-    // Can be increased based on hardware
-    concurrent: 1,
-    // Automatic retry on failure
-    // removeOnComplete: true,
-    // removeOnFail: false,
+    concurrency: 1,
   });
 
   // Handle worker events
@@ -426,8 +418,8 @@ export async function startAIWorker() {
     console.error("❌ Worker error:", error);
   });
 
-  worker.on("stalled", (job) => {
-    console.warn(`⚠️  Job stalled: ${job.id}`);
+  worker.on("stalled", (jobId) => {
+    console.warn(`Job stalled: ${jobId}`);
   });
 
   return worker;
@@ -479,12 +471,20 @@ export async function submitRequirementAnalysisJob(
   return jobData;
 }
 
-// Export for use in routes
-export {
-  QUEUE_NAME,
-  AIJobType,
-  AIJobData,
-  startAIWorker,
-  submitDesignGenerationJob,
-  submitRequirementAnalysisJob,
-};
+async function shutdownWorker(): Promise<void> {
+  await queue?.close();
+  await redisConnection?.quit();
+}
+
+if (
+  process.argv[1] &&
+  import.meta.url === pathToFileURL(resolve(process.argv[1])).href
+) {
+  const worker = await startAIWorker();
+  const shutdown = async () => {
+    await worker.close();
+    await shutdownWorker();
+  };
+  process.once("SIGINT", () => void shutdown());
+  process.once("SIGTERM", () => void shutdown());
+}

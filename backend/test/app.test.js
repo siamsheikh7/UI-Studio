@@ -1,0 +1,55 @@
+import assert from "node:assert/strict";
+import { createServer } from "node:http";
+import { after, before, test } from "node:test";
+import { app } from "../dist/app.js";
+
+let server;
+let baseUrl;
+
+before(async () => {
+  server = createServer(app);
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const address = server.address();
+  assert.ok(address && typeof address !== "string");
+  baseUrl = `http://127.0.0.1:${address.port}/api/v1`;
+});
+
+after(async () => {
+  if (server?.listening) {
+    await new Promise((resolve, reject) =>
+      server.close((error) => (error ? reject(error) : resolve()))
+    );
+  }
+});
+
+test("health and project API return expected responses", async () => {
+  const healthResponse = await fetch(`${baseUrl}/health`);
+  assert.equal(healthResponse.status, 200);
+  assert.equal((await healthResponse.json()).status, "ok");
+
+  const invalidResponse = await fetch(`${baseUrl}/projects`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ name: "" }),
+  });
+  assert.equal(invalidResponse.status, 400);
+  assert.equal((await invalidResponse.json()).status, "fail");
+
+  const createResponse = await fetch(`${baseUrl}/projects`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ name: "API smoke test", description: "temporary" }),
+  });
+  assert.equal(createResponse.status, 201);
+  const created = (await createResponse.json()).data;
+  assert.equal(created.name, "API smoke test");
+
+  const readResponse = await fetch(`${baseUrl}/projects/${created.id}`);
+  assert.equal(readResponse.status, 200);
+  assert.equal((await readResponse.json()).data.id, created.id);
+
+  const deleteResponse = await fetch(`${baseUrl}/projects/${created.id}`, {
+    method: "DELETE",
+  });
+  assert.equal(deleteResponse.status, 200);
+});

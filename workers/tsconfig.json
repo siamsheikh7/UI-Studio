@@ -1,26 +1,21 @@
 {
   "compilerOptions": {
-    "lib": ["es2022"],
-    "allowJs": true,
-    "skipLibCheck": true,
+    "target": "ES2022",
+    "lib": ["ES2022"],
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "rootDir": "..",
+    "outDir": "./dist",
     "strict": true,
-    "noEmit": true,
     "esModuleInterop": true,
-    "module": "commonjs",
-    "moduleResolution": "bundler",
+    "skipLibCheck": true,
+    "forceConsistentCasingInFileNames": true,
     "resolveJsonModule": true,
-    "isolatedModules": true,
     "declaration": true,
     "declarationMap": true,
     "sourceMap": true,
-    "baseUrl": ".",
-    "paths": {
-      "@/*": ["../backend/src/*"],
-      "@ui-studio/shared/*": ["../shared/*"]
-    },
-    "outDir": "./dist",
-    "rootDir": "."
+    "noEmit": false
   },
-  "include": ["*.ts", "../backend/src/**/*.ts"],
-  "exclude": ["node_modules"]
+  "include": ["ai-worker.ts", "../backend/src/**/*.ts", "../shared/**/*.ts"],
+  "exclude": ["node_modules", "dist"]
 }

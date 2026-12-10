@@ -66,14 +66,19 @@ POST /auth/register
 {
   "status": "success",
   "message": "User registered successfully",
+  "token": "jwt_token_here",
   "user": {
-    "id": "user_123",
+    "id": "mongodb-id",
     "name": "John Doe",
-    "email": "john@example.com",
-    "createdAt": "2024-01-01T00:00:00.000Z"
+    "email": "john@example.com"
   }
 }
 ```
+
+Registration and login require a reachable MongoDB instance and a `JWT_SECRET`
+of at least 32 characters. The session token is also set as an HttpOnly cookie.
+When authentication dependencies are unavailable, the API responds with HTTP
+503 rather than returning a simulated account or token.
 
 #### Login
 ```
@@ -95,7 +100,8 @@ POST /auth/login
   "message": "User logged in successfully",
   "token": "jwt_token_here",
   "user": {
-    "id": "user_123",
+    "id": "mongodb-id",
+    "name": "John Doe",
     "email": "john@example.com"
   }
 }

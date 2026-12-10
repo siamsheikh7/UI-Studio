@@ -1,27 +1,27 @@
-import type { BaseComponent, Page, Section, Component, Design, DesignVersionRecord, UsageLog } from "@/schemas/design.schema";
-
-// ============================================================
-// Type Exports
-// ============================================================
-
-// Export all schema types for use in other packages
-export type {
-  BaseComponent,
-  Page,
-  Section,
+import type {
   Component,
+  DeepPartial,
   Design,
   DesignVersionRecord,
-  UsageLog,
-  // Utility types
-  DeepPartial,
-  ByType,
-  // Enum exports
-  validComponentTypes,
-  breakpointSchema,
-} from "@/schemas/design.schema";
+  Page,
+} from "../schemas/design.schema.js";
 
-// Design operation types
+export type {
+  BaseComponent,
+  ByType,
+  Component,
+  DeepPartial,
+  Design,
+  DesignVersionRecord,
+  Page,
+  Section,
+  UsageLog,
+} from "../schemas/design.schema.js";
+export {
+  breakpointSchema,
+  validComponentTypes,
+} from "../schemas/design.schema.js";
+
 export type DesignOperation =
   | { type: "create"; design: Design }
   | { type: "update"; design: Design; changes: DeepPartial<Design> }
@@ -29,12 +29,10 @@ export type DesignOperation =
   | { type: "version"; designId: string; version: string; changes: string }
   | { type: "restore"; designId: string; version: DesignVersionRecord };
 
-// Agent run result types
 export type AgentRunResult =
   | { success: true; design: Design; message: string }
   | { success: false; error: string; design?: Design };
 
-// Export type for design operations
 export interface DesignOperationResult {
   success: boolean;
   design?: Design;
@@ -42,7 +40,6 @@ export interface DesignOperationResult {
   errors?: string[];
 }
 
-// Export usage log entry type
 export interface UsageLogEntry {
   id: string;
   designId: string;
@@ -52,7 +49,6 @@ export interface UsageLogEntry {
   details?: Record<string, unknown>;
 }
 
-// Export design version type
 export interface DesignVersionInfo {
   version: string;
   changes: string;
@@ -60,7 +56,6 @@ export interface DesignVersionInfo {
   createdBy?: string;
 }
 
-// Export design creation parameters
 export interface DesignCreationParams {
   name?: string;
   description?: string;
@@ -68,16 +63,8 @@ export interface DesignCreationParams {
   exportTarget?: "nextjs" | "html" | "react";
 }
 
-// Export design edit parameters
 export interface DesignEditParams {
   changes: DeepPartial<Design>;
   agent?: string;
   notes?: string;
 }
-
-// ============================================================
-// Module Export
-// ============================================================
-
-// Re-export from schemas for convenience
-export * from "@/schemas/design.schema";

@@ -2,10 +2,11 @@
   "name": "@ui-studio/workers",
   "version": "0.1.0",
   "private": true,
+  "type": "module",
   "scripts": {
-    "dev": "nodemon ai-worker.ts",
+    "dev": "nodemon --watch ai-worker.ts --exec node --loader ts-node/esm ai-worker.ts",
     "build": "tsc -p tsconfig.json",
-    "start": "node dist/ai-worker.js",
+    "start": "node dist/workers/ai-worker.js",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

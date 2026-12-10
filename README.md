@@ -69,7 +69,7 @@ UI-Studio/
 ### Prerequisites
 - Node.js 22+
 - npm 10+
-- MongoDB (optional - runs in simulated mode without)
+- MongoDB (optional for project-list development; required for authentication)
 - Redis (optional - required for background workers)
 
 ### Installation
@@ -107,7 +107,7 @@ Optional for full functionality:
 ```env
 MONGODB_URI=mongodb://localhost:27017/ui-studio
 REDIS_URL=redis://localhost:6379
-JWT_SECRET=your-secret-key
+JWT_SECRET=<at-least-32-random-characters>
 ```
 
 ### Available Commands
@@ -116,8 +116,9 @@ JWT_SECRET=your-secret-key
 npm run dev           # Start all services (frontend + backend)
 npm run dev:frontend  # Frontend only (port 3000)
 npm run dev:backend   # Backend only (port 3001)
+npm run dev:worker    # Background AI jobs (requires Redis)
 npm run build         # Build all packages
-npm run lint          # Lint all packages
+npm run lint          # Lint the frontend
 npm run typecheck     # TypeScript check all packages
 npm run test          # Run tests
 ```

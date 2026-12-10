@@ -1,4 +1,5 @@
 import Anthropic from "@anthropic-ai/sdk";
+import type { Message } from "@anthropic-ai/sdk/resources/messages/messages.js";
 import { AIProviderAdapter, type AIRequest, type AIResponse, type ProviderConfig } from "./provider.interface.js";
 
 export type AnthropicConfig = Omit<ProviderConfig, "provider" | "model"> & {
@@ -30,15 +31,17 @@ export class AnthropicAdapter extends AIProviderAdapter {
       request.systemPrompt ?? this.buildSystemPrompt({ task: "ui-design" });
 
     try {
-      const response = await this.client.messages.create({
-        model,
-        max_tokens: request.maxTokens ?? this.config.maxTokens ?? 4000,
-        temperature: request.temperature ?? this.config.temperature ?? 0.7,
-        system:
-          request.responseFormat === "json"
-            ? `${systemPrompt}\nReturn only valid JSON with no markdown fences.`
-            : systemPrompt,
-        messages: [{ role: "user", content: request.prompt }],
+      const response = await this.client.post<Message>("/messages", {
+        body: {
+          model,
+          max_tokens: request.maxTokens ?? this.config.maxTokens ?? 4000,
+          temperature: request.temperature ?? this.config.temperature ?? 0.7,
+          system:
+            request.responseFormat === "json"
+              ? `${systemPrompt}\nReturn only valid JSON with no markdown fences.`
+              : systemPrompt,
+          messages: [{ role: "user", content: request.prompt }],
+        },
       });
 
       const content = response.content
