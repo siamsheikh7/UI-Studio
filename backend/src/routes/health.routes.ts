@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { isDbEnabled } from "../config/database.js";
+import { getDatabaseStatus } from "../config/database.js";
 import { asyncHandler } from "../middlewares/errorHandler.js";
 
 const router = Router();
@@ -7,12 +7,19 @@ const router = Router();
 router.get(
   "/health",
   asyncHandler(async (_req, res) => {
-    res.json({
-      status: "ok",
-      apiVersion: "v1",
-      database: isDbEnabled() ? "connected" : "disabled",
-      timestamp: new Date().toISOString(),
-      uptime: process.uptime(),
+    const database = getDatabaseStatus();
+    const healthy = database.status === "connected";
+    res.status(healthy ? 200 : 503).json({
+      success: healthy,
+      data: {
+        status: healthy ? "healthy" : "degraded",
+        database: {
+          status: database.status,
+          configured: database.configured,
+        },
+        timestamp: new Date().toISOString(),
+        uptime: process.uptime(),
+      },
     });
   })
 );

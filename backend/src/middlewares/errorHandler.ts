@@ -47,7 +47,14 @@ export const errorHandler: ErrorRequestHandler = (
 
   logger.error(
     {
-      err: error,
+      err:
+        error instanceof Error
+          ? {
+              type: error.name,
+              message: error.message,
+              stack: error.stack,
+            }
+          : { type: typeof error, message: "Non-Error exception" },
       url: req.originalUrl,
       method: req.method,
       ip: req.ip,

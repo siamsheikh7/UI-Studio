@@ -24,8 +24,19 @@ after(async () => {
 
 test("health and project API return expected responses", async () => {
   const healthResponse = await fetch(`${baseUrl}/health`);
-  assert.equal(healthResponse.status, 200);
-  assert.equal((await healthResponse.json()).status, "ok");
+  const health = await healthResponse.json();
+  assert.equal(
+    healthResponse.status,
+    health.data.database.status === "connected" ? 200 : 503
+  );
+  assert.equal(
+    health.data.status,
+    health.data.database.status === "connected" ? "healthy" : "degraded"
+  );
+  assert.equal(
+    health.success,
+    health.data.database.status === "connected"
+  );
 
   const unauthenticatedRegister = await fetch(`${baseUrl}/auth/register`, {
     method: "POST",
@@ -40,7 +51,7 @@ test("health and project API return expected responses", async () => {
   assert.equal(unauthenticatedRegister.status, 503);
   assert.match(
     (await unauthenticatedRegister.json()).message,
-    /requires a configured database/
+    /database is unavailable/
   );
 
   const malformedResponse = await fetch(`${baseUrl}/projects`, {

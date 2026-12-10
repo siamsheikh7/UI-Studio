@@ -69,7 +69,7 @@ UI-Studio/
 ### Prerequisites
 - Node.js 22+
 - npm 10+
-- MongoDB (optional for project-list development; required for authentication)
+- MongoDB (optional for development without database-backed features; required in production)
 - Redis (optional - required for background workers)
 
 ### Installation
@@ -81,8 +81,8 @@ cd UI-Studio
 # Install all dependencies
 npm run install:all
 
-# Copy environment file
-cp .env.example .env
+# If backend/.env does not already exist, copy the example
+if (-not (Test-Path backend/.env)) { Copy-Item .env.example backend/.env }
 
 # Configure your .env with API keys
 # At minimum, add one AI provider key
@@ -107,8 +107,14 @@ Optional for full functionality:
 ```env
 MONGODB_URI=mongodb://localhost:27017/ui-studio
 REDIS_URL=redis://localhost:6379
-JWT_SECRET=<at-least-32-random-characters>
+JWT_ACCESS_SECRET=<unique-random-secret-at-least-32-characters>
+JWT_REFRESH_SECRET=<different-unique-random-secret-at-least-32-characters>
+ACCESS_TOKEN_EXPIRES_IN=15m
+REFRESH_TOKEN_EXPIRES_IN=7d
 ```
+The backend reads `backend/.env` when started from its workspace. Keep MongoDB
+credentials and JWT secrets there; `.env` files are ignored by Git. Authentication
+requires distinct access and refresh secrets; generate each independently.
 
 ### Available Commands
 
@@ -203,8 +209,8 @@ Customize in `frontend/tailwind.config.ts`:
 ### AI Providers
 Configure in `backend/src/ai/providers/`:
 - OpenAI: GPT-4o, GPT-4o-mini
-- Gemini: 1.5 Flash, 1.5 Pro
-- Anthropic: Claude 3.5 Sonnet
+- Gemini: 2.5 Flash, 2.5 Pro
+- Anthropic: Claude Sonnet 4
 
 ### Database
 - Development: Local MongoDB or simulated mode

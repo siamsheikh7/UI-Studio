@@ -1,17 +1,81 @@
 import "dotenv/config";
+import { z } from "zod";
 
-const env = {
-  PORT: process.env.PORT || "3001",
-  NODE_ENV: process.env.NODE_ENV || "development",
-  MONGODB_URI: process.env.MONGODB_URI,
-  JWT_SECRET: process.env.JWT_SECRET,
-  REDIS_URL: process.env.REDIS_URL,
-  AI_PROVIDER: process.env.AI_PROVIDER || "anthropic",
-  OPENAI_API_KEY: process.env.OPENAI_API_KEY,
-  GEMINI_API_KEY: process.env.GEMINI_API_KEY,
-  ANTHROPIC_API_KEY: process.env.ANTHROPIC_API_KEY,
-  STORAGE_PROVIDER: process.env.STORAGE_PROVIDER || "local",
-  STORAGE_DIRECTORY: process.env.STORAGE_DIRECTORY || "./uploads",
-};
+const duration = (maximumSeconds: number) =>
+  z
+    .string()
+    .regex(/^[1-9]\d{0,7}(s|m|h|d)$/, "Use a duration such as 15m or 7d")
+    .refine((value) => {
+      const match = /^([1-9]\d{0,7})(s|m|h|d)$/.exec(value);
+      if (!match) {
+        return false;
+      }
 
-export { env };
+      const unitSeconds: Record<string, number> = {
+        s: 1,
+        m: 60,
+        h: 60 * 60,
+        d: 24 * 60 * 60,
+      };
+      return Number(match[1]) * unitSeconds[match[2]] <= maximumSeconds;
+    }, "Configured token lifetime exceeds its maximum");
+
+const environmentSchema = z.object({
+  PORT: z.coerce.number().int().min(1).max(65535).default(3001),
+  NODE_ENV: z
+    .enum(["development", "test", "production"])
+    .default("development"),
+  MONGODB_URI: z
+    .string()
+    .trim()
+    .optional()
+    .transform((value) => (value ? value : undefined)),
+  JWT_ACCESS_SECRET: z
+    .string()
+    .optional()
+    .transform((value) => (value ? value : undefined))
+    .pipe(z.string().min(32).optional()),
+  JWT_REFRESH_SECRET: z
+    .string()
+    .optional()
+    .transform((value) => (value ? value : undefined))
+    .pipe(z.string().min(32).optional()),
+  ACCESS_TOKEN_EXPIRES_IN: duration(24 * 60 * 60).default("15m"),
+  REFRESH_TOKEN_EXPIRES_IN: duration(30 * 24 * 60 * 60).default("7d"),
+  REDIS_URL: z.string().optional(),
+  AI_PROVIDER: z
+    .enum(["openai", "gemini", "anthropic"])
+    .default("anthropic"),
+  OPENAI_API_KEY: z.string().optional(),
+  GEMINI_API_KEY: z.string().optional(),
+  ANTHROPIC_API_KEY: z.string().optional(),
+  STORAGE_PROVIDER: z.enum(["local", "s3"]).default("local"),
+  STORAGE_DIRECTORY: z.string().default("./uploads"),
+  FRONTEND_URL: z.string().default("http://localhost:3000"),
+}).superRefine((configuration, context) => {
+  if (
+    configuration.JWT_ACCESS_SECRET &&
+    configuration.JWT_REFRESH_SECRET &&
+    configuration.JWT_ACCESS_SECRET === configuration.JWT_REFRESH_SECRET
+  ) {
+    context.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ["JWT_REFRESH_SECRET"],
+      message: "JWT access and refresh secrets must be distinct",
+    });
+  }
+});
+
+const parsedEnvironment = environmentSchema.safeParse(process.env);
+if (!parsedEnvironment.success) {
+  const invalidVariables = [
+    ...new Set(
+      parsedEnvironment.error.issues.map((issue) => issue.path.join("."))
+    ),
+  ];
+  throw new Error(
+    `Invalid environment configuration: ${invalidVariables.join(", ")}`
+  );
+}
+
+export const env = parsedEnvironment.data;

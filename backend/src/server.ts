@@ -1,13 +1,11 @@
 import "dotenv/config";
 import { createServer, type Server } from "node:http";
+import { env } from "./config/env.js";
 import { app } from "./app.js";
 import { connectDB, disconnectDB } from "./config/database.js";
 import { logger } from "./config/pino.js";
 
-const port = Number.parseInt(process.env.PORT ?? "3001", 10);
-if (!Number.isInteger(port) || port < 1 || port > 65535) {
-  throw new Error(`Invalid PORT value: ${process.env.PORT}`);
-}
+const port = env.PORT;
 
 async function closeServer(server: Server): Promise<void> {
   await new Promise<void>((resolve, reject) => {
@@ -37,7 +35,7 @@ async function startServer(): Promise<Server> {
   logger.info(
     {
       port,
-      environment: process.env.NODE_ENV ?? "development",
+      environment: env.NODE_ENV,
       apiUrl: `http://localhost:${port}/api/v1`,
     },
     "UI Studio backend listening"
@@ -62,7 +60,12 @@ async function shutdown(signal: NodeJS.Signals): Promise<void> {
       await disconnectDB();
       logger.info("Backend shutdown complete");
     } catch (error) {
-      logger.error({ err: error }, "Backend shutdown failed");
+      logger.error(
+        {
+          errorType: error instanceof Error ? error.name : typeof error,
+        },
+        "Backend shutdown failed"
+      );
       process.exitCode = 1;
     }
   })();
@@ -75,7 +78,17 @@ process.once("SIGTERM", () => void shutdown("SIGTERM"));
 try {
   server = await startServer();
 } catch (error) {
-  logger.fatal({ err: error }, "Failed to start backend");
-  await disconnectDB();
+  logger.fatal(
+    {
+      message:
+        error instanceof Error ? error.message : "Unknown startup error",
+    },
+    "Failed to start backend"
+  );
+  try {
+    await disconnectDB();
+  } catch {
+    logger.error("Database cleanup after startup failure failed");
+  }
   process.exitCode = 1;
 }

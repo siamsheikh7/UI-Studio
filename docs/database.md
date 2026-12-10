@@ -1,7 +1,12 @@
 # UI Studio - Database Schema
 
 ## Overview
-MongoDB collections with Mongoose models. Runs in simulated mode without MongoDB.
+
+The backend currently persists user accounts through a Mongoose `User` model.
+Project routes still use process-local in-memory storage, and the remaining
+collections below describe planned data models rather than implemented ones.
+Authentication requires MongoDB; health and project-list development can run
+without it.
 
 ## Collections
 
@@ -9,24 +14,11 @@ MongoDB collections with Mongoose models. Runs in simulated mode without MongoDB
 ```javascript
 {
   _id: ObjectId,
-  email: String (unique, indexed),
-  passwordHash: String,
   name: String,
-  avatar: String,
-  role: Enum['user', 'admin'],
-  preferences: {
-    theme: Enum['dark', 'light', 'system'],
-    aiProvider: String,
-    notifications: Boolean,
-  },
-  subscription: {
-    plan: Enum['free', 'pro', 'team', 'enterprise'],
-    status: Enum['active', 'cancelled', 'past_due'],
-    currentPeriodEnd: Date,
-  },
+  email: String (unique, lowercase, indexed),
+  passwordHash: String (excluded from queries by default),
   createdAt: Date,
   updatedAt: Date,
-  lastLoginAt: Date,
 }
 ```
 
@@ -231,4 +223,7 @@ MongoDB collections with Mongoose models. Runs in simulated mode without MongoDB
 Schema version tracked in `Designs.schemaVersion`. Migration scripts in `backend/src/migrations/`.
 
 ## Development Mode
-Without `MONGODB_URI`, all operations use in-memory arrays. Data persists only during server runtime.
+
+Without `MONGODB_URI`, authentication endpoints return HTTP 503 rather than
+creating simulated users. Project CRUD remains process-local and its data
+resets when the backend restarts, whether or not MongoDB is configured.

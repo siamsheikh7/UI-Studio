@@ -147,8 +147,8 @@ interface AIProviderAdapter {
 | Provider | Models | Best For |
 |----------|--------|----------|
 | OpenAI | GPT-4o, GPT-4o-mini | General purpose, code |
-| Gemini | 1.5 Flash, 1.5 Pro | Large context, cost-effective |
-| Anthropic | Claude 3.5 Sonnet | Reasoning, design tasks |
+| Gemini | 2.5 Flash, 2.5 Pro | Large context, cost-effective |
+| Anthropic | Claude Sonnet 4 | Reasoning, design tasks |
 
 ## Job Queue (BullMQ)
 
