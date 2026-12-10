@@ -27,10 +27,23 @@ export const errorHandler: ErrorRequestHandler = (
   res: Response,
   _next: NextFunction
 ) => {
+  const isMalformedJson =
+    error instanceof SyntaxError &&
+    typeof error === "object" &&
+    error !== null &&
+    "status" in error &&
+    error.status === 400;
   const appError =
     error instanceof AppError
       ? error
-      : new AppError("Internal server error", 500);
+      : isMalformedJson
+        ? new AppError("Malformed JSON request", 400)
+        : new AppError(
+            process.env.NODE_ENV !== "production" && error instanceof Error
+              ? error.message
+              : "Internal server error",
+            500
+          );
 
   logger.error(
     {

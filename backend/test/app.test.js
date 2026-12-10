@@ -27,6 +27,30 @@ test("health and project API return expected responses", async () => {
   assert.equal(healthResponse.status, 200);
   assert.equal((await healthResponse.json()).status, "ok");
 
+  const unauthenticatedRegister = await fetch(`${baseUrl}/auth/register`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({
+      name: "Test User",
+      email: "test@example.com",
+      password: "a-secure-password",
+      confirmPassword: "a-secure-password",
+    }),
+  });
+  assert.equal(unauthenticatedRegister.status, 503);
+  assert.match(
+    (await unauthenticatedRegister.json()).message,
+    /requires a configured database/
+  );
+
+  const malformedResponse = await fetch(`${baseUrl}/projects`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: '{"name":',
+  });
+  assert.equal(malformedResponse.status, 400);
+  assert.equal((await malformedResponse.json()).message, "Malformed JSON request");
+
   const invalidResponse = await fetch(`${baseUrl}/projects`, {
     method: "POST",
     headers: { "content-type": "application/json" },
