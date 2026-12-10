@@ -1,12 +1,3 @@
-import type { z } from "zod";
-
-// ============================================================
-// AI Agent Interface
-// ============================================================
-// Defines the contract for all specialized agents in the system.
-// Each agent focuses on a specific aspect of website generation.
-// ============================================================
-
 export type AgentType =
   | "project-manager"
   | "requirement-analysis"
@@ -17,21 +8,21 @@ export type AgentType =
   | "animation"
   | "accessibility"
   | "qa"
-  | "self-healing";
+  | "self-healing"
+  | "preview"
+  | "export";
 
-// Agent result type - standardized across all agents
-export interface AgentResult<T = any> {
+export interface AgentResult<T = unknown> {
   success: boolean;
   agent: AgentType;
   output?: T;
-  design?: any; // Design JSON output
+  design?: unknown;
   message: string;
   error?: string;
   executionTime: number;
   tokensUsed?: number;
 }
 
-// Agent configuration interface
 export interface AgentConfig {
   name: string;
   description: string;
@@ -42,41 +33,32 @@ export interface AgentConfig {
   timeout: number;
 }
 
-// Base agent class - provides common functionality
 export abstract class BaseAgent {
-  protected config: AgentConfig;
-  protected readonly startTime = Date.now();
+  protected readonly config: AgentConfig;
 
   constructor(config: AgentConfig) {
     this.config = config;
   }
 
-  // Abstract method - each agent implements its own logic
   abstract execute(
     input: Record<string, unknown>
   ): Promise<AgentResult>;
 
-  // Get execution time
   getExecutionTime(): number {
-    return Date.now() - this.startTime;
+    return Date.now();
   }
 
-  // Common: validate design JSON
-  validateDesign(design: any): boolean {
-    try {
-      // Basic validation - design must have required fields
-      return (
-        design &&
-        typeof design === "object" &&
-        design.id &&
-        design.name
-      );
-    } catch {
-      return false;
-    }
+  validateDesign(design: unknown): boolean {
+    return (
+      typeof design === "object" &&
+      design !== null &&
+      "id" in design &&
+      typeof design.id === "string" &&
+      "name" in design &&
+      typeof design.name === "string"
+    );
   }
 
-  // Common: format output message
   formatMessage(
     success: boolean,
     overrideMessage?: string
@@ -85,12 +67,11 @@ export abstract class BaseAgent {
       return overrideMessage;
     }
     return success
-      ? `✅ ${this.config.name} completed successfully`
-      : `❌ ${this.config.name} failed`;
+      ? `${this.config.name} completed successfully`
+      : `${this.config.name} failed`;
   }
 
-  // Common: create success result
-  successResult<T>(output: T, design?: any): AgentResult<T> {
+  successResult<T>(output: T, design?: unknown): AgentResult<T> {
     return {
       success: true,
       agent: this.config.agentType,
@@ -101,12 +82,10 @@ export abstract class BaseAgent {
     };
   }
 
-  // Common: create error result
   errorResult<T>(error: string): AgentResult<T> {
     return {
       success: false,
       agent: this.config.agentType,
-      output: undefined as T,
       message: this.formatMessage(false),
       error,
       executionTime: this.getExecutionTime(),
@@ -114,7 +93,6 @@ export abstract class BaseAgent {
   }
 }
 
-// Agent execution pipeline - for chaining agents
 export interface AgentPipelineConfig {
   agents: AgentType[];
   parallel?: boolean;
@@ -125,6 +103,3 @@ export interface AgentPipelineConfig {
 export type AgentPipeline = (
   input: Record<string, unknown>
 ) => Promise<AgentResult[]>;
-
-// Export types
-export { BaseAgent, AgentType, AgentConfig, AgentResult, AgentPipelineConfig };

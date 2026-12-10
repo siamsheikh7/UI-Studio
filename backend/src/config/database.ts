@@ -1,41 +1,36 @@
 import mongoose from "mongoose";
+import { logger } from "./pino.js";
 
-let isConnected = false;
+let connectionDisabled = false;
 
 export async function connectDB(): Promise<void> {
-  if (isConnected) {
+  if (mongoose.connection.readyState === 1 || connectionDisabled) {
     return;
   }
 
-  const { MONGODB_URI } = process.env;
-
-  if (!MONGODB_URI) {
-    console.log("⚠️  MongoDB URI not configured. Running in database-disabled mode.");
-    console.log("    Database operations will be simulated. Configure MONGODB_URI for production use.");
-    isConnected = true;
+  const uri = process.env.MONGODB_URI;
+  if (!uri) {
+    connectionDisabled = true;
+    logger.warn(
+      "MongoDB URI is not configured; database-backed operations are unavailable"
+    );
     return;
   }
 
-  try {
-    await mongoose.connect(MONGODB_URI);
-    isConnected = true;
-    console.log("✅ MongoDB connected successfully");
-  } catch (error) {
-    console.error("❌ MongoDB connection error:", error);
-    isConnected = true;
-    throw error;
-  }
+  await mongoose.connect(uri);
+  logger.info("MongoDB connected");
 }
 
 export async function disconnectDB(): Promise<void> {
-  await mongoose.disconnect();
-  isConnected = false;
-  console.log("🔌 MongoDB disconnected");
+  if (mongoose.connection.readyState !== 0) {
+    await mongoose.disconnect();
+    logger.info("MongoDB disconnected");
+  }
+  connectionDisabled = false;
 }
 
-// Check if DB is connected
 export function isDbEnabled(): boolean {
-  return isConnected;
+  return mongoose.connection.readyState === 1;
 }
 
 export default connectDB;

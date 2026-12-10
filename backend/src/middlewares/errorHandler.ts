@@ -1,57 +1,64 @@
-import type { Request, Response, NextFunction } from "express";
-import { logger } from "../config/pino";
+import type {
+  ErrorRequestHandler,
+  NextFunction,
+  Request,
+  RequestHandler,
+  Response,
+} from "express";
+import { logger } from "../config/pino.js";
 
 export class AppError extends Error {
-  public statusCode: number;
-  public status: string;
+  readonly statusCode: number;
+  readonly status: "fail" | "error";
+  readonly details?: unknown;
 
-  constructor(message: string, statusCode: number = 500) {
+  constructor(message: string, statusCode = 500, details?: unknown) {
     super(message);
+    this.name = "AppError";
     this.statusCode = statusCode;
-    this.status = `${statusCode}`.startsWith("4") ? "fail" : "error";
-    Error.captureStackTrace(this, this.constructor);
+    this.status = statusCode >= 400 && statusCode < 500 ? "fail" : "error";
+    this.details = details;
   }
 }
 
-export const errorHandler = (
-  err: AppError | Error,
+export const errorHandler: ErrorRequestHandler = (
+  error: unknown,
   req: Request,
   res: Response,
-  next: NextFunction
+  _next: NextFunction
 ) => {
-  // Log the error
-  logger.error({
-    error: err.message,
-    stack: err.stack,
-    url: req.originalUrl,
-    method: req.method,
-    ip: req.ip,
-  }, "Application error");
+  const appError =
+    error instanceof AppError
+      ? error
+      : new AppError("Internal server error", 500);
 
-  // Determine status code
-  const statusCode = err instanceof AppError ? err.statusCode : 500;
-  const status = err.status ?? "error";
+  logger.error(
+    {
+      err: error,
+      url: req.originalUrl,
+      method: req.method,
+      ip: req.ip,
+    },
+    "Request failed"
+  );
 
-  // Don't leak stack traces in production
-  const isProduction = process.env.NODE_ENV === "production";
-  const errorResponse = isProduction
-    ? { message: err.message || "Internal server error" }
-    : { error: err, message: err.message || "Internal server error" };
+  const exposeMessage =
+    appError.statusCode < 500 || process.env.NODE_ENV !== "production";
 
-  res.status(statusCode).json({
-    status,
-    ...errorResponse,
+  res.status(appError.statusCode).json({
+    status: appError.status,
+    message: exposeMessage ? appError.message : "Internal server error",
+    ...(appError.details ? { errors: appError.details } : {}),
   });
 };
 
-// Async wrapper for express handlers
-export const asyncHandler = (fn: (req: Request, res: Response, next: NextFunction) => Promise<void>) => {
-  return (req: Request, res: Response, next: NextFunction) => {
-    Promise.resolve(fn(req, res, next)).catch(next);
+export function asyncHandler(handler: RequestHandler): RequestHandler {
+  return (req, res, next) => {
+    Promise.resolve(handler(req, res, next)).catch(next);
   };
-};
+}
 
-export const notFoundHandler = (req: Request, res: Response) => {
+export const notFoundHandler: RequestHandler = (req, res) => {
   res.status(404).json({
     status: "fail",
     message: `Not found - ${req.originalUrl}`,

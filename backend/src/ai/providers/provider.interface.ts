@@ -1,16 +1,7 @@
 import type { z } from "zod";
 
-// ============================================================
-// AI Provider Interface
-// ============================================================
-// This defines the contract for all AI provider adapters.
-// Supports: OpenAI, Google Gemini, Anthropic
-// Future: Add more providers without changing core code
-// ============================================================
+export type AIProvider = "openai" | "gemini" | "anthropic";
 
-export type AIProvider = "openai" | "gemini" | "anthropic" | "cohere" | "mistral";
-
-// Provider configuration interface
 export interface ProviderConfig {
   provider: AIProvider;
   apiKey: string;
@@ -18,81 +9,94 @@ export interface ProviderConfig {
   temperature?: number;
   maxTokens?: number;
   timeout?: number;
-  [key: string]: unknown;
 }
 
-// Base request interface - common across all providers
 export interface AIRequest {
   provider: AIProvider;
-  model: string;
+  model?: string;
   prompt: string;
   temperature?: number;
   maxTokens?: number;
   systemPrompt?: string;
-  [key: string]: unknown;
+  responseFormat?: "text" | "json";
 }
 
-// Base response interface - standardized across providers
+export interface TokenUsage {
+  promptTokens: number;
+  completionTokens: number;
+  totalTokens: number;
+}
+
+export interface ProviderError {
+  message: string;
+  type: string;
+  code?: string;
+}
+
 export interface AIResponse {
   success: boolean;
   content: string;
-  usage?: {
-    promptTokens: number;
-    completionTokens: number;
-    totalTokens: number;
-  };
+  usage: TokenUsage;
   model: string;
   finishReason?: string;
-  rawResponse?: unknown;
-  error?: {
-    message: string;
-    type: string;
-    code?: string;
-  };
+  error?: ProviderError;
 }
 
-// Structured output response - for Zod-validated outputs
-export interface StructuredAIResponse<T> extends AIResponse {
-  content: T;
+export interface StructuredAIResponse<T> extends Omit<AIResponse, "content"> {
+  content: string;
   parsed: T;
 }
 
-// Provider adapter base class
 export abstract class AIProviderAdapter {
-  protected config: ProviderConfig;
+  protected readonly config: ProviderConfig;
   protected readonly timeout: number;
 
   constructor(config: ProviderConfig) {
+    if (!config.apiKey.trim()) {
+      throw new Error(`${config.provider} API key is required`);
+    }
+
     this.config = config;
-    this.timeout = config.timeout || 30000;
+    this.timeout = config.timeout ?? 30_000;
   }
 
-  // Abstract method - each provider implements its own request logic
   abstract sendRequest(request: AIRequest): Promise<AIResponse>;
 
-  // Abstract method - each provider implements structured output parsing
-  abstract parseStructuredResponse<T>(
+  async parseStructuredResponse<T>(
     response: AIResponse,
-    schema: z.ZodSchema<T>
-  ): Promise<StructuredAIResponse<T>>;
+    schema: z.ZodType<T>
+  ): Promise<StructuredAIResponse<T>> {
+    if (!response.success) {
+      throw new Error(response.error?.message ?? "AI request failed");
+    }
 
-  // Common utility: build system prompt from design context
+    let value: unknown;
+    try {
+      value = JSON.parse(response.content);
+    } catch (error) {
+      throw new Error("AI response was not valid JSON", { cause: error });
+    }
+
+    const parsed = schema.parse(value);
+    return { ...response, parsed };
+  }
+
   buildSystemPrompt(context: {
     task: "requirement-analysis" | "ui-design" | "code-export" | "preview";
-    design?: any;
+    design?: unknown;
     requirements?: string;
   }): string {
+    const taskInstructions: Record<typeof context.task, string> = {
+      "requirement-analysis":
+        "Analyze the user's requirements and create a design JSON representation.",
+      "ui-design": "Generate or modify UI designs based on the provided context.",
+      "code-export": "Generate Next.js code from a design JSON representation.",
+      preview: "Generate a preview of the design.",
+    };
+
     return `You are an AI assistant for UI Studio, a website builder platform.
 
-${context.task === "requirement-analysis"
-      ? "Analyze the user's requirements and create a design JSON representation."
-      : context.task === "ui-design"
-      ? "Generate or modify UI designs based on the provided context."
-      : context.task === "code-export"
-      ? "Generate Next.js code from a design JSON representation."
-      : context.task === "preview"
-      ? "Generate a preview of the design."
-      : ""}
+${taskInstructions[context.task]}
 
 Design requirements:
 - Use the Design JSON schema for all representations
@@ -101,33 +105,24 @@ Design requirements:
 - Include proper typography, colors, and spacing
 - Generate clean, production-ready code
 
-User requirements: ${context.requirements || "Not provided"}
+User requirements: ${context.requirements ?? "Not provided"}
 
 Design context: ${context.design ? JSON.stringify(context.design, null, 2) : "Not provided"}
 `;
   }
 
-  // Common utility: validate response with Zod schema
   async validateResponse<T>(
     response: AIResponse,
-    schema: z.ZodSchema<T>
+    schema: z.ZodType<T>
   ): Promise<StructuredAIResponse<T>> {
-    if (!response.success) {
-      throw new Error(response.error?.message || "AI request failed");
-    }
-
     return this.parseStructuredResponse(response, schema);
   }
 
-  // Common utility: extract just the content
   extractContent(response: AIResponse): string {
     return response.content;
   }
 
-  // Common utility: check if response indicates success
   isSuccess(response: AIResponse): boolean {
     return response.success;
   }
 }
-
-export { AIProviderAdapter, AIProvider, ProviderConfig, AIRequest, AIResponse, StructuredAIResponse };

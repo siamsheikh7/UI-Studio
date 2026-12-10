@@ -1,103 +1,78 @@
-import type { AIProviderAdapter, AIRequest, AIResponse, StructuredAIResponse } from "./provider.interface";
-import type { z } from "zod";
+import { GoogleGenAI } from "@google/genai";
+import { AIProviderAdapter, type AIRequest, type AIResponse, type ProviderConfig } from "./provider.interface.js";
 
-// Google Gemini adapter implementation
+export type GeminiConfig = Omit<ProviderConfig, "provider" | "model"> & {
+  model?: string;
+};
+
 export class GeminiAdapter extends AIProviderAdapter {
-  private readonly baseUrl = "https://generativelanguage.googleapis.com/v1beta";
+  private readonly client: GoogleGenAI;
 
-  constructor(config: ProviderConfig) {
+  constructor(config: GeminiConfig) {
     super({
       provider: "gemini",
       apiKey: config.apiKey,
-      model: config.model || "gemini-1.5-flash",
+      model: config.model ?? "gemini-2.5-flash",
       temperature: config.temperature,
       maxTokens: config.maxTokens,
-      timeout: config.timeout || 30000,
+      timeout: config.timeout,
+    });
+
+    this.client = new GoogleGenAI({
+      apiKey: config.apiKey,
+      httpOptions: { timeout: this.timeout },
     });
   }
 
   async sendRequest(request: AIRequest): Promise<AIResponse> {
-    try {
-      const url = `${this.baseUrl}/models/${request.model || this.config.model || "gemini-1.5-flash"}:generateContent?key=${this.config.apiKey}`;
+    const model = request.model ?? this.config.model;
 
-      const response = await fetch(url, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
+    try {
+      const response = await this.client.models.generateContent({
+        model,
+        contents: request.prompt,
+        config: {
+          systemInstruction:
+            request.systemPrompt ??
+            this.buildSystemPrompt({ task: "ui-design" }),
+          temperature: request.temperature ?? this.config.temperature ?? 0.7,
+          maxOutputTokens: request.maxTokens ?? this.config.maxTokens ?? 4000,
+          ...(request.responseFormat === "json" && {
+            responseMimeType: "application/json",
+          }),
         },
-        body: JSON.stringify({
-          contents: [{
-            role: "user",
-            parts: [{ text: `${request.systemPrompt || this.buildSystemPrompt({ task: "ui-design" })}\n\n${request.prompt}` }],
-          }],
-          generationConfig: {
-            temperature: request.temperature ?? this.config.temperature ?? 0.7,
-            maxOutputTokens: request.maxTokens ?? this.config.maxTokens ?? 4000,
-            topP: 1,
-            topK: 1,
-          },
-        }),
       });
 
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.error?.message || "Gemini API request failed");
-      }
-
-      const content = data.candidates?.[0]?.content?.parts?.[0]?.text || "";
-
+      const usage = response.usageMetadata;
       return {
         success: true,
-        content,
+        content: response.text ?? "",
         usage: {
-          promptTokens: data.usageMetadata?.promptTokenCount || 0,
-          completionTokens: data.usageMetadata?.candidatesTokenCount || 0,
-          totalTokens: data.usageMetadata?.totalTokenCount || 0,
+          promptTokens: usage?.promptTokenCount ?? 0,
+          completionTokens: usage?.candidatesTokenCount ?? 0,
+          totalTokens: usage?.totalTokenCount ?? 0,
         },
-        model: data.model || request.model || this.config.model || "gemini-1.5-flash",
+        model,
+        finishReason: response.candidates?.[0]?.finishReason ?? undefined,
       };
-    } catch (error: any) {
-      console.error("Gemini API error:", error.message);
+    } catch (error) {
+      const cause = error instanceof Error ? error : new Error(String(error));
       return {
         success: false,
         content: "",
         usage: { promptTokens: 0, completionTokens: 0, totalTokens: 0 },
-        model: request.model || this.config.model || "gemini-1.5-flash",
+        model,
         error: {
-          message: error.message,
+          message: cause.message,
           type: "gemini_error",
         },
       };
     }
   }
-
-  async parseStructuredResponse<T>(
-    response: AIResponse,
-    schema: z.ZodSchema<T>
-  ): Promise<StructuredAIResponse<T>> {
-    if (!response.success) {
-      throw new Error(response.error?.message || "Gemini request failed");
-    }
-
-    try {
-      const parsed = schema.parse(response.content);
-      return {
-        ...response,
-        content: parsed,
-        parsed,
-      };
-    } catch (error: any) {
-      throw new Error(
-        `Failed to parse Gemini response with Zod schema: ${error.message}`
-      );
-    }
-  }
 }
 
-// Export singleton factory
-export function createGeminiAdapter(config: ProviderConfig): GeminiAdapter {
+export function createGeminiAdapter(config: GeminiConfig): GeminiAdapter {
   return new GeminiAdapter(config);
 }
 
-export { GeminiAdapter };
+export type { AIRequest, AIResponse } from "./provider.interface.js";

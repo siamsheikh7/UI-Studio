@@ -1,55 +1,81 @@
 import "dotenv/config";
-import { app } from "./app";
-import { connectDB } from "./config/database";
+import { createServer, type Server } from "node:http";
+import { app } from "./app.js";
+import { connectDB, disconnectDB } from "./config/database.js";
+import { logger } from "./config/pino.js";
 
-const PORT = parseInt(process.env.PORT || "3000", 10);
-
-let server;
-
-async function startServer() {
-  try {
-    await connectDB();
-
-    server = app.listen(PORT, () => {
-      console.log(`🚀 UI Studio Backend running on port ${PORT}`);
-      console.log(`📍 Environment: ${process.env.NODE_ENV || "development"}`);
-      console.log(`🔗 API URL: http://localhost:${PORT}/api/v1`);
-      console.log(`💚 Health: http://localhost:${PORT}/api/v1/health`);
-      console.log(`📚 API Docs: http://localhost:${PORT}/api/v1/health`);
-    });
-  } catch (error) {
-    console.error("❌ Failed to start server:", error);
-    process.exit(1);
-  }
+const port = Number.parseInt(process.env.PORT ?? "3001", 10);
+if (!Number.isInteger(port) || port < 1 || port > 65535) {
+  throw new Error(`Invalid PORT value: ${process.env.PORT}`);
 }
 
-startServer();
-
-// Graceful shutdown
-process.on("SIGTERM", async () => {
-  console.log("🛑 SIGTERM received. Shutting down gracefully...");
-  if (server) {
-    server.close(() => {
-      console.log("🔌 Server closed");
-      disconnectDB().then(() => {
-        console.log("💾 Database disconnected");
-        process.exit(0);
-      });
+async function closeServer(server: Server): Promise<void> {
+  await new Promise<void>((resolve, reject) => {
+    server.close((error) => {
+      if (error) {
+        reject(error);
+      } else {
+        resolve();
+      }
     });
-  }
-  process.exit(1);
-});
+    server.closeIdleConnections();
+  });
+}
 
-process.on("SIGINT", async () => {
-  console.log("🛑 SIGINT received. Shutting down gracefully...");
-  if (server) {
-    server.close(() => {
-      console.log("🔌 Server closed");
-      disconnectDB().then(() => {
-        console.log("💾 Database disconnected");
-        process.exit(0);
-      });
+async function startServer(): Promise<Server> {
+  await connectDB();
+
+  const server = createServer(app);
+  await new Promise<void>((resolve, reject) => {
+    server.once("error", reject);
+    server.listen(port, () => {
+      server.off("error", reject);
+      resolve();
     });
+  });
+
+  logger.info(
+    {
+      port,
+      environment: process.env.NODE_ENV ?? "development",
+      apiUrl: `http://localhost:${port}/api/v1`,
+    },
+    "UI Studio backend listening"
+  );
+  return server;
+}
+
+let server: Server | undefined;
+let shutdownPromise: Promise<void> | undefined;
+
+async function shutdown(signal: NodeJS.Signals): Promise<void> {
+  if (shutdownPromise) {
+    return shutdownPromise;
   }
-  process.exit(1);
-});
+
+  shutdownPromise = (async () => {
+    logger.info({ signal }, "Shutting down backend");
+    try {
+      if (server?.listening) {
+        await closeServer(server);
+      }
+      await disconnectDB();
+      logger.info("Backend shutdown complete");
+    } catch (error) {
+      logger.error({ err: error }, "Backend shutdown failed");
+      process.exitCode = 1;
+    }
+  })();
+  return shutdownPromise;
+}
+
+process.once("SIGINT", () => void shutdown("SIGINT"));
+process.once("SIGTERM", () => void shutdown("SIGTERM"));
+
+try {
+  server = await startServer();
+} catch (error) {
+  logger.fatal({ err: error }, "Failed to start backend");
+  await disconnectDB();
+  process.exitCode = 1;
+}

@@ -1,116 +1,95 @@
-import type { AIProviderAdapter, AIRequest, AIResponse, StructuredAIResponse } from "./provider.interface";
-import type { z } from "zod";
+import Anthropic from "@anthropic-ai/sdk";
+import { AIProviderAdapter, type AIRequest, type AIResponse, type ProviderConfig } from "./provider.interface.js";
 
-// Anthropic adapter implementation
+export type AnthropicConfig = Omit<ProviderConfig, "provider" | "model"> & {
+  model?: string;
+};
+
 export class AnthropicAdapter extends AIProviderAdapter {
-  constructor(config: ProviderConfig) {
+  private readonly client: Anthropic;
+
+  constructor(config: AnthropicConfig) {
     super({
       provider: "anthropic",
       apiKey: config.apiKey,
-      model: config.model || "claude-3-5-sonnet-20240620",
+      model: config.model ?? "claude-sonnet-4-20250514",
       temperature: config.temperature,
       maxTokens: config.maxTokens,
-      timeout: config.timeout || 30000,
+      timeout: config.timeout,
+    });
+
+    this.client = new Anthropic({
+      apiKey: config.apiKey,
+      timeout: this.timeout,
     });
   }
 
   async sendRequest(request: AIRequest): Promise<AIResponse> {
-    // Note: In production, use the official Anthropic SDK
-    // For now, we'll use fetch with the Anthropic API
-    const url = "https://api.anthropic.com/v1/messages";
+    const model = request.model ?? this.config.model;
+    const systemPrompt =
+      request.systemPrompt ?? this.buildSystemPrompt({ task: "ui-design" });
 
     try {
-      const response = await fetch(url, {
-        method: "POST",
-        headers: {
-          "x-api-key": this.config.apiKey,
-          "anthropic-version": "2023-06-01",
-          "content-type": "application/json",
-        },
-        body: JSON.stringify({
-          model: request.model || this.config.model || "claude-3-5-sonnet-20240620",
-          max_tokens: request.maxTokens ?? this.config.maxTokens ?? 4000,
-          temperature: request.temperature ?? this.config.temperature ?? 0.7,
-          system: request.systemPrompt || this.buildSystemPrompt({ task: "ui-design" }),
-          messages: [
-            { role: "user", content: request.prompt }
-          ],
-          stream: false,
-        }),
+      const response = await this.client.messages.create({
+        model,
+        max_tokens: request.maxTokens ?? this.config.maxTokens ?? 4000,
+        temperature: request.temperature ?? this.config.temperature ?? 0.7,
+        system:
+          request.responseFormat === "json"
+            ? `${systemPrompt}\nReturn only valid JSON with no markdown fences.`
+            : systemPrompt,
+        messages: [{ role: "user", content: request.prompt }],
       });
 
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.error?.message || "Anthropic API request failed");
-      }
-
-      const content = data.content?.[0]?.text || "";
+      const content = response.content
+        .filter((block) => block.type === "text")
+        .map((block) => block.text)
+        .join("");
 
       return {
         success: true,
         content,
         usage: {
-          promptTokens: usageFromCompletion(data.usage),
-          completionTokens: usageFromCompletion(data.usage),
-          totalTokens: usageFromCompletion(data.usage),
+          promptTokens: response.usage.input_tokens,
+          completionTokens: response.usage.output_tokens,
+          totalTokens:
+            response.usage.input_tokens + response.usage.output_tokens,
         },
-        model: data.model || request.model || this.config.model || "claude-3-5-sonnet-20240620",
+        model: response.model || model,
+        finishReason: response.stop_reason ?? undefined,
       };
-    } catch (error: any) {
-      console.error("Anthropic API error:", error.message);
+    } catch (error) {
+      const cause = error instanceof Error ? error : new Error(String(error));
+      const details =
+        typeof error === "object" && error !== null
+          ? (error as { status?: unknown; name?: unknown })
+          : undefined;
+      const status =
+        typeof details?.status === "number"
+          ? String(details.status)
+          : undefined;
+
       return {
         success: false,
         content: "",
         usage: { promptTokens: 0, completionTokens: 0, totalTokens: 0 },
-        model: request.model || this.config.model || "claude-3-5-sonnet-20240620",
+        model,
         error: {
-          message: error.message,
-          type: "anthropic_error",
+          message: cause.message,
+          type:
+            (typeof details?.name === "string" ? details.name : undefined) ??
+            "anthropic_error",
+          ...(status ? { code: status } : {}),
         },
       };
     }
   }
-
-  async parseStructuredResponse<T>(
-    response: AIResponse,
-    schema: z.ZodSchema<T>
-  ): Promise<StructuredAIResponse<T>> {
-    if (!response.success) {
-      throw new Error(response.error?.message || "Anthropic request failed");
-    }
-
-    try {
-      const parsed = schema.parse(response.content);
-      return {
-        ...response,
-        content: parsed,
-        parsed,
-      };
-    } catch (error: any) {
-      throw new Error(
-        `Failed to parse Anthropic response with Zod schema: ${error.message}`
-      );
-    }
-  }
 }
 
-// Helper to extract token usage from Anthropic response
-function usageFromCompletion(usage: any): number {
-  if (!usage) return 0;
-  // Anthropic uses different field names than OpenAI
-  if (usage.input_tokens && usage.output_tokens) {
-    return usage.input_tokens + usage.output_tokens;
-  }
-  if (usage.total_tokens !== undefined) {
-    return usage.total_tokens;
-  }
-  return 0;
-}
-
-// Export singleton factory
-export function createAnthropicAdapter(config: ProviderConfig): AnthropicAdapter {
+export function createAnthropicAdapter(
+  config: AnthropicConfig
+): AnthropicAdapter {
   return new AnthropicAdapter(config);
 }
 
-export { AnthropicAdapter };
+export type { AIRequest, AIResponse } from "./provider.interface.js";
