@@ -1,5 +1,4 @@
 import pino from "pino";
-import pretty from "pino-pretty";
 
 const isDevelopment = process.env.NODE_ENV !== "production";
 
@@ -28,7 +27,6 @@ import pinoHttp from "pino-http";
 export const pinoHttpInstance = pinoHttp({
   logger,
   level: isDevelopment ? "debug" : "info",
-  serializers: pinoHttpInstance.defaults ? pinoHttpInstance.defaults.serializers : {},
   autoRebuild: true,
   redact: ["req.headers.authorization", "req.body.password"],
 });

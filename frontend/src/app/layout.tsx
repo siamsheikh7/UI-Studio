@@ -9,13 +9,15 @@ const inter = Inter({
 });
 
 const geistMono = Geist_Mono({
+  subsets: ["latin"],
   variable: "--font-geist-mono",
   display: "swap",
 });
 
 export const metadata: Metadata = {
   title: "UI Studio - AI-Powered Website Builder",
-  description: "Create stunning websites with AI-powered generation and visual editing",
+  description:
+    "Create stunning websites with AI-powered generation and visual editing",
   keywords: ["website builder", "AI", "design", "no-code", "visual editor"],
 };
 

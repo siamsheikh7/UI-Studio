@@ -1,0 +1,223 @@
+# UI Studio - AI Workflow Documentation
+
+## Overview
+
+UI Studio uses a multi-agent AI system for website generation. Each agent specializes in a specific aspect of the design process.
+
+## Architecture
+
+```
+User Requirements
+       │
+       ▼
+┌──────────────────┐
+│ Project Manager  │ ──► Project Plan
+└──────────────────┘
+       │
+       ▼
+┌──────────────────┐
+│ Requirement      │ ──► Structured Analysis
+│ Analysis Agent   │
+└──────────────────┘
+       │
+       ▼
+┌──────────────────┐
+│ UI/UX Designer   │ ──► Design JSON v1
+└──────────────────┘
+       │
+       ▼
+┌──────────────────┐     ┌──────────────────┐
+│ Design Planner   │     │ Responsive Design│
+└──────────────────┘     └──────────────────┘
+       │                       │
+       ▼                       ▼
+┌──────────────────┐     ┌──────────────────┐
+│ Frontend Dev     │     │ Animation Agent  │
+└──────────────────┘     └──────────────────┘
+       │                       │
+       └───────────┬───────────┘
+                   ▼
+         ┌──────────────────┐
+         │ Accessibility    │
+         └──────────────────┘
+                   │
+                   ▼
+         ┌──────────────────┐
+         │ QA Agent         │
+         └──────────────────┘
+                   │
+                   ▼
+         ┌──────────────────┐
+         │ Self-Healing     │
+         └──────────────────┘
+```
+
+## Agents
+
+### 1. Project Manager Agent
+**Role:** Orchestrates the entire generation process
+
+**Input:** User requirements, preferences, constraints
+**Output:** Project plan with scope, pages, tech stack, timeline
+
+### 2. Requirement Analysis Agent
+**Role:** Extracts structured information from natural language
+
+**Input:** Raw user requirements
+**Output:** 
+- Key features and functionalities
+- Target audience
+- Design preferences
+- Technical constraints
+- Required integrations
+
+### 3. UI/UX Designer Agent
+**Role:** Generates the core Design JSON
+
+**Input:** Requirements analysis, style preferences
+**Output:** Complete Design JSON with:
+- Page structure
+- Sections and components
+- Typography, colors, spacing
+- Responsive styles
+- Assets and animations
+
+### 4. Design Planner Agent
+**Role:** Plans responsive layouts and breakpoints
+
+**Input:** Design JSON
+**Output:** Enhanced design with:
+- Mobile-first breakpoints
+- Layout adaptations
+- Component responsiveness
+
+### 5. Frontend Developer Agent
+**Role:** Generates production-ready Next.js code
+
+**Input:** Design JSON
+**Output:** 
+- Next.js project structure
+- Component files
+- Styles
+- Configuration
+
+### 6. Responsive Design Agent
+**Role:** Optimizes design for all screen sizes
+
+**Input:** Design JSON
+**Output:** Design with complete responsive styles
+
+### 7. Animation Agent
+**Role:** Creates meaningful animations and interactions
+
+**Input:** Design JSON, component hierarchy
+**Output:** Animation definitions per component
+
+### 8. Accessibility Agent
+**Role:** Ensures WCAG 2.1 AA compliance
+
+**Input:** Design JSON
+**Output:** Accessibility report + fixes
+
+### 9. QA Agent
+**Role:** Validates design quality
+
+**Input:** Design JSON, original requirements
+**Output:** Quality report with issues
+
+### 10. Self-Healing Agent
+**Role:** Automatically fixes common issues
+
+**Input:** Design JSON, QA report
+**Output:** Fixed Design JSON
+
+## Provider Interface
+
+All providers implement the same interface:
+
+```typescript
+interface AIProviderAdapter {
+  sendRequest(request: AIRequest): Promise<AIResponse>
+  parseStructuredResponse<T>(response: AIResponse, schema: ZodSchema<T>): Promise<StructuredAIResponse<T>>
+}
+```
+
+## Supported Providers
+
+| Provider | Models | Best For |
+|----------|--------|----------|
+| OpenAI | GPT-4o, GPT-4o-mini | General purpose, code |
+| Gemini | 1.5 Flash, 1.5 Pro | Large context, cost-effective |
+| Anthropic | Claude 3.5 Sonnet | Reasoning, design tasks |
+
+## Job Queue (BullMQ)
+
+Jobs are processed asynchronously:
+
+```typescript
+// Job types
+type AIJobType = 
+  | 'generate-design'
+  | 'analyze-requirements'
+  | 'modify-section'
+  | 'preview-design'
+  | 'export-code'
+
+// Job data
+interface AIJobData {
+  jobType: AIJobType
+  designId?: string
+  requirements?: string
+  preferences?: Record<string, unknown>
+  design?: any
+  agent?: string
+  prompt?: string
+}
+```
+
+## Prompt Engineering
+
+### System Prompts
+Each agent has a specialized system prompt defining:
+- Role and expertise
+- Output format requirements
+- Design principles
+- Constraints
+
+### User Prompts
+Dynamic prompts include:
+- User requirements
+- Current design context
+- Previous agent outputs
+- Specific instructions
+
+## Structured Output
+
+All agents return structured output validated by Zod schemas:
+
+```typescript
+const designSchema = z.object({
+  id: z.string().uuid(),
+  name: z.string(),
+  version: z.string(),
+  schemaVersion: z.string(),
+  root: z.union([pageSchema, componentSchema]),
+  registeredComponents: z.record(z.string(), z.any()),
+  exportSettings: z.object({...}),
+})
+```
+
+## Error Handling
+
+- Provider failures → Retry with exponential backoff
+- Schema validation failures → Self-healing agent attempts fix
+- Token limits → Chunk and process incrementally
+- Timeout → Queue for retry
+
+## Monitoring
+
+Track per-agent metrics:
+- Success rate
+- Average execution time
+- Token usage
+- Error types
