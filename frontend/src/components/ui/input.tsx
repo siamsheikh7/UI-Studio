@@ -1,23 +1,100 @@
 import * as React from "react";
 import { cn } from "@/lib/utils";
 
-export interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> {}
+export interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> {
+  error?: boolean;
+  label?: string;
+  hint?: string;
+}
 
 const Input = React.forwardRef<HTMLInputElement, InputProps>(
-  ({ className, type, ...props }, ref) => {
+  ({ className, type, error, label, hint, id, ...props }, ref) => {
+    const inputId = id || `input-${Math.random().toString(36).substring(2, 9)}`;
     return (
-      <input
-        type={type}
-        className={cn(
-          "flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50",
-          className
+      <div className="w-full">
+        {label && (
+          <label
+            htmlFor={inputId}
+            className="label-base mb-1.5 block"
+          >
+            {label}
+          </label>
         )}
-        ref={ref}
-        {...props}
-      />
+        <input
+          type={type}
+          id={inputId}
+          className={cn(
+            "input-base",
+            error && "input-error",
+            className
+          )}
+          ref={ref}
+          aria-invalid={error}
+          aria-describedby={hint ? `${inputId}-hint` : error ? `${inputId}-error` : undefined}
+          {...props}
+        />
+        {error && (
+          <p id={`${inputId}-error`} className="mt-1.5 text-sm text-destructive" role="alert">
+            {props["aria-invalid"] ? "Invalid input" : "Error"}
+          </p>
+        )}
+        {hint && !error && (
+          <p id={`${inputId}-hint`} className="mt-1.5 text-sm text-secondary-text">
+            {hint}
+          </p>
+        )}
+      </div>
     );
   }
 );
 Input.displayName = "Input";
 
 export { Input };
+
+// Re-export Textarea with proper types
+export interface TextareaProps extends React.TextareaHTMLAttributes<HTMLTextAreaElement> {
+  error?: boolean;
+  label?: string;
+  hint?: string;
+}
+
+export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
+  ({ className, error, label, hint, id, ...props }, ref) => {
+    const textareaId = id || `textarea-${Math.random().toString(36).substring(2, 9)}`;
+    return (
+      <div className="w-full">
+        {label && (
+          <label
+            htmlFor={textareaId}
+            className="label-base mb-1.5 block"
+          >
+            {label}
+          </label>
+        )}
+        <textarea
+          id={textareaId}
+          className={cn(
+            "textarea-base",
+            error && "input-error",
+            className
+          )}
+          ref={ref}
+          aria-invalid={error}
+          aria-describedby={hint ? `${textareaId}-hint` : error ? `${textareaId}-error` : undefined}
+          {...props}
+        />
+        {error && (
+          <p id={`${textareaId}-error`} className="mt-1.5 text-sm text-destructive" role="alert">
+            {props["aria-invalid"] ? "Invalid input" : "Error"}
+          </p>
+        )}
+        {hint && !error && (
+          <p id={`${textareaId}-hint`} className="mt-1.5 text-sm text-secondary-text">
+            {hint}
+          </p>
+        )}
+      </div>
+    );
+  }
+);
+Textarea.displayName = "Textarea";

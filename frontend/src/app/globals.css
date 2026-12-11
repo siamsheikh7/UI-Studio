@@ -4,16 +4,61 @@
 
 @layer base {
   :root {
-    --background: #101014;
-    --foreground: #F5F5F5;
-    --surface: #1A1A22;
-    --elevated: #24242E;
-    --primary: #A52D50;
-    --primary-light: #D49AAA;
-    --text-primary: #F5F5F5;
-    --text-muted: #A1A1AA;
-    --border: #353540;
+    /* White/Black Monochrome Theme */
+    --background: 255 255 255;
+    --foreground: 9 9 11;
+    --surface: 9 9 11;
+    --surface-elevated: 255 255 255;
+    --secondary-background: 244 244 245;
+    --secondary-text: 113 113 122;
+    --border: 228 228 231;
+    --border-dark: 39 39 42;
+    --primary: 9 9 11;
+    --primary-foreground: 255 255 255;
+    --primary-hover: 24 24 27;
+    --muted: 244 244 245;
+    --muted-foreground: 113 113 122;
+    --accent: 244 244 245;
+    --accent-foreground: 9 9 11;
+    --accent-hover: 228 228 231;
+    --destructive: 239 68 68;
+    --destructive-foreground: 255 255 255;
+    --destructive-hover: 220 38 38;
+    --success: 34 197 94;
+    --success-foreground: 255 255 255;
+    --warning: 245 158 11;
+    --warning-foreground: 9 9 11;
+    --ring: 9 9 11;
+    --input: 228 228 231;
     --radius: 0.5rem;
+  }
+
+  .dark {
+    --background: 9 9 11;
+    --foreground: 250 250 250;
+    --surface: 255 255 255;
+    --surface-elevated: 9 9 11;
+    --secondary-background: 24 24 27;
+    --secondary-text: 161 161 170;
+    --border: 39 39 42;
+    --border-dark: 228 228 231;
+    --primary: 250 250 250;
+    --primary-foreground: 9 9 11;
+    --primary-hover: 228 228 231;
+    --muted: 24 24 27;
+    --muted-foreground: 161 161 170;
+    --accent: 24 24 27;
+    --accent-foreground: 250 250 250;
+    --accent-hover: 39 39 42;
+    --destructive: 239 68 68;
+    --destructive-foreground: 250 250 250;
+    --destructive-hover: 248 113 113;
+    --success: 34 197 94;
+    --success-foreground: 9 9 11;
+    --warning: 245 158 11;
+    --warning-foreground: 9 9 11;
+    --ring: 250 250 250;
+    --input: 39 39 42;
   }
 
   * {
@@ -21,12 +66,247 @@
   }
 
   body {
-    @apply bg-background text-text-primary antialiased;
+    @apply bg-background text-foreground antialiased;
     font-feature-settings: "rlig" 1, "calt" 1;
+    font-synthesis: none;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
   }
 
   html {
     scroll-behavior: smooth;
+  }
+
+  /* Focus styles */
+  :focus-visible {
+    @apply outline-none ring-2 ring-ring ring-offset-2 ring-offset-background;
+  }
+
+  /* Selection */
+  ::selection {
+    @apply bg-primary text-primary-foreground;
+  }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  ::-webkit-scrollbar-track {
+    @apply bg-transparent;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    @apply bg-border rounded-full;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    @apply bg-secondary-text;
+  }
+}
+
+@layer components {
+  /* Container */
+  .container-main {
+    @apply max-w-7xl mx-auto px-4 sm:px-6 lg:px-8;
+  }
+
+  .container-narrow {
+    @apply max-w-3xl mx-auto px-4 sm:px-6 lg:px-8;
+  }
+
+  .container-wide {
+    @apply max-w-[90rem] mx-auto px-4 sm:px-6 lg:px-8;
+  }
+
+  /* Typography */
+  .text-balance {
+    text-wrap: balance;
+  }
+
+  .text-pretty {
+    text-wrap: pretty;
+  }
+
+  /* Gradient text */
+  .gradient-text {
+    @apply bg-gradient-to-r from-foreground to-secondary-text bg-clip-text text-transparent;
+  }
+
+  /* Surface cards */
+  .surface-card {
+    @apply bg-surface-elevated border border-border rounded-xl shadow-sm;
+  }
+
+  .surface-card-hover {
+    @apply surface-card transition-all duration-200 hover:shadow-md hover:border-border-dark/50;
+  }
+
+  .surface-elevated {
+    @apply bg-surface-elevated border border-border rounded-xl shadow-lg;
+  }
+
+  /* Buttons */
+  .btn-primary {
+    @apply inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-all duration-150
+           bg-primary text-primary-foreground hover:bg-primary-hover
+           focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2
+           disabled:pointer-events-none disabled:opacity-50 h-10 px-4 py-2;
+  }
+
+  .btn-secondary {
+    @apply inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-all duration-150
+           bg-secondary-background text-foreground hover:bg-accent-hover
+           focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2
+           disabled:pointer-events-none disabled:opacity-50 h-10 px-4 py-2;
+  }
+
+  .btn-outline {
+    @apply inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-all duration-150
+           border border-border bg-transparent hover:bg-secondary-background
+           focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2
+           disabled:pointer-events-none disabled:opacity-50 h-10 px-4 py-2;
+  }
+
+  .btn-ghost {
+    @apply inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-all duration-150
+           hover:bg-secondary-background
+           focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2
+           disabled:pointer-events-none disabled:opacity-50 h-10 px-4 py-2;
+  }
+
+  .btn-destructive {
+    @apply inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-all duration-150
+           bg-destructive text-destructive-foreground hover:bg-destructive-hover
+           focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2
+           disabled:pointer-events-none disabled:opacity-50 h-10 px-4 py-2;
+  }
+
+  .btn-sm {
+    @apply h-9 px-3 text-sm;
+  }
+
+  .btn-lg {
+    @apply h-11 px-8 text-base;
+  }
+
+  .btn-xl {
+    @apply h-12 px-10 text-base rounded-lg;
+  }
+
+  .btn-icon {
+    @apply h-10 w-10;
+  }
+
+  /* Inputs */
+  .input-base {
+    @apply flex w-full rounded-md border border-input bg-background px-3 py-2 text-sm
+           placeholder:text-secondary-text
+           focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2
+           disabled:cursor-not-allowed disabled:opacity-50 transition-all duration-150;
+  }
+
+  .input-error {
+    @apply border-destructive focus-visible:ring-destructive;
+  }
+
+  .label-base {
+    @apply text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 text-foreground;
+  }
+
+  .textarea-base {
+    @apply flex min-h-[80px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm
+           placeholder:text-secondary-text
+           focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2
+           disabled:cursor-not-allowed disabled:opacity-50 transition-all duration-150;
+  }
+
+  /* Cards */
+  .card-base {
+    @apply rounded-xl border border-border bg-surface-elevated shadow-sm;
+  }
+
+  .card-hover {
+    @apply card-base transition-all duration-200 hover:shadow-md hover:border-border-dark/50;
+  }
+
+  /* Badges */
+  .badge-base {
+    @apply inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium transition-colors;
+  }
+
+  .badge-default {
+    @apply badge-base bg-secondary-background text-secondary-text;
+  }
+
+  .badge-primary {
+    @apply badge-base bg-primary text-primary-foreground;
+  }
+
+  .badge-success {
+    @apply badge-base bg-success/10 text-success;
+  }
+
+  .badge-warning {
+    @apply badge-base bg-warning/10 text-warning;
+  }
+
+  .badge-destructive {
+    @apply badge-base bg-destructive/10 text-destructive;
+  }
+
+  .badge-outline {
+    @apply badge-base border border-border bg-transparent;
+  }
+
+  /* Loading states */
+  .skeleton {
+    @apply animate-pulse bg-secondary-background rounded;
+  }
+
+  .skeleton-text {
+    @apply skeleton h-4 w-full;
+  }
+
+  .skeleton-title {
+    @apply skeleton h-6 w-3/4;
+  }
+
+  .skeleton-card {
+    @apply skeleton h-32 w-full rounded-xl;
+  }
+
+  /* Animations */
+  .animate-in {
+    animation: fade-in 0.3s ease-out forwards;
+  }
+
+  .animate-in-delayed {
+    animation: fade-in 0.3s ease-out 0.1s forwards;
+    opacity: 0;
+  }
+
+  .stagger-1 { animation-delay: 50ms; }
+  .stagger-2 { animation-delay: 100ms; }
+  .stagger-3 { animation-delay: 150ms; }
+  .stagger-4 { animation-delay: 200ms; }
+  .stagger-5 { animation-delay: 250ms; }
+  .stagger-6 { animation-delay: 300ms; }
+  .stagger-7 { animation-delay: 350ms; }
+  .stagger-8 { animation-delay: 400ms; }
+
+  /* Reduced motion */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
   }
 }
 
@@ -37,5 +317,17 @@
   }
   .scrollbar-hide::-webkit-scrollbar {
     display: none;
+  }
+
+  .text-gradient {
+    @apply bg-gradient-to-r from-foreground to-secondary-text bg-clip-text text-transparent;
+  }
+
+  .bg-gradient-radial {
+    background-image: radial-gradient(var(--tw-gradient-stops));
+  }
+
+  .bg-gradient-conic {
+    background-image: conic-gradient(from 180deg at 50% 50%, var(--tw-gradient-stops));
   }
 }
