@@ -15,6 +15,7 @@ import {
   WandSparkles,
 } from "lucide-react";
 import { CapabilityStatus, PageIntro, SectionHeading } from "@/components/marketing/page-primitives";
+import { MarketingArtwork } from "@/components/marketing/marketing-artwork";
 
 export const metadata: Metadata = {
   title: "Features",
@@ -54,6 +55,7 @@ export default function FeaturesPage() {
         description="UI Studio is building toward a complete AI website builder. The live foundation covers projects and structured AI generation; the hands-on visual tools are still planned."
         action={{ label: "Start Building", href: "/register" }}
         secondaryAction={{ label: "View the product", href: "/product" }}
+        visual={<MarketingArtwork variant="capabilities" />}
       />
 
       <section className="mx-auto max-w-[1320px] px-5 pb-14 sm:px-8 sm:pb-20">
@@ -69,7 +71,7 @@ export default function FeaturesPage() {
                 <CapabilityStatus tone={title === "Brief-based reference context" ? "limited" : "available"}>{title === "Brief-based reference context" ? "Limited" : "Available"}</CapabilityStatus>
               </div>
               <h3 className="mt-8 text-[14px] font-semibold">{title}</h3>
-              <p className={`mt-2 text-[10px] leading-5 ${index === 0 ? "text-white/60" : "text-secondary-text"}`}>{text}</p>
+              <p className={`mt-2 text-[13px] leading-6 ${index === 0 ? "text-white/60" : "text-secondary-text"}`}>{text}</p>
             </article>
           ))}
         </div>
@@ -85,7 +87,7 @@ export default function FeaturesPage() {
             {planned.map(({ title, text, icon: Icon }) => (
               <article key={title} className="flex gap-4 rounded-xl border border-dashed border-zinc-300 bg-white/80 p-4 sm:p-5">
                 <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-secondary-background text-zinc-600"><Icon className="h-4 w-4" /></span>
-                <div><CapabilityStatus tone="planned">Planned</CapabilityStatus><h3 className="mt-3 text-[12px] font-semibold">{title}</h3><p className="mt-2 text-[10px] leading-5 text-secondary-text">{text}</p></div>
+                <div><CapabilityStatus tone="planned">Planned</CapabilityStatus><h3 className="mt-3 text-[14px] font-semibold">{title}</h3><p className="mt-2 text-[13px] leading-6 text-secondary-text">{text}</p></div>
               </article>
             ))}
           </div>
@@ -96,7 +98,7 @@ export default function FeaturesPage() {
         <div>
           <CapabilityStatus tone="limited">Reference URLs · limited</CapabilityStatus>
           <h2 className="mt-5 text-2xl font-medium leading-tight tracking-[-.05em] sm:text-3xl">A URL is context, not a page analysis.</h2>
-          <p className="mt-4 text-[11px] leading-6 text-secondary-text">The project brief can include a reference website address. UI Studio currently passes it as text to generation; it does not crawl the site, inspect its design, or accept screenshot uploads.</p>
+          <p className="mt-4 text-[15px] leading-7 text-secondary-text">The project brief can include a reference website address. UI Studio currently passes it as text to generation; it does not crawl the site, inspect its design, or accept screenshot uploads.</p>
         </div>
         <div className="rounded-2xl border border-border bg-white p-5 sm:p-7">
           <p className="text-[9px] font-semibold uppercase tracking-[.15em] text-secondary-text">Current input path</p>

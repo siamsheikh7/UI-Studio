@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { ArrowRight, Check, Sparkles } from "lucide-react";
 
 export function PageIntro({
@@ -7,34 +8,37 @@ export function PageIntro({
   description,
   action,
   secondaryAction,
+  visual,
 }: {
   eyebrow: string;
   title: string;
   description: string;
   action?: { label: string; href: string };
   secondaryAction?: { label: string; href: string };
+  visual?: ReactNode;
 }) {
   return (
-    <header className="mx-auto max-w-[1320px] px-5 pb-10 pt-14 sm:px-8 sm:pb-14 sm:pt-20">
-      <div className="max-w-3xl animate-in">
-        <p className="text-[10px] font-semibold uppercase tracking-[.2em] text-secondary-text">{eyebrow}</p>
+    <header className={`mx-auto grid max-w-[1440px] items-center gap-9 px-5 pb-10 pt-12 sm:px-8 sm:pb-14 sm:pt-16 lg:gap-12 lg:pt-20 ${visual ? "lg:grid-cols-[.86fr_1.14fr]" : ""}`}>
+      <div className={`animate-in ${visual ? "max-w-2xl" : "max-w-3xl"}`}>
+        <p className="text-[11px] font-semibold uppercase tracking-[.2em] text-secondary-text">{eyebrow}</p>
         <h1 className="mt-5 text-[clamp(2.6rem,6vw,5.25rem)] font-medium leading-[.99] tracking-[-.07em]">{title}</h1>
-        <p className="mt-6 max-w-2xl text-[14px] leading-7 text-secondary-text sm:text-[15px]">{description}</p>
+        <p className="mt-6 max-w-2xl text-[16px] leading-7 text-secondary-text sm:text-[17px] sm:leading-8">{description}</p>
         {(action || secondaryAction) && (
           <div className="mt-7 flex flex-wrap gap-3">
             {action && (
-              <Link href={action.href} className="inline-flex h-11 items-center gap-2 rounded-lg bg-primary px-5 text-[12px] font-medium text-primary-foreground transition-colors hover:bg-primary-hover">
+              <Link href={action.href} className="inline-flex h-11 items-center gap-2 rounded-lg bg-primary px-5 text-[13px] font-medium text-primary-foreground transition-colors hover:bg-primary-hover">
                 {action.label}<ArrowRight className="h-4 w-4" />
               </Link>
             )}
             {secondaryAction && (
-              <Link href={secondaryAction.href} className="inline-flex h-11 items-center gap-2 rounded-lg border border-border bg-white px-4 text-[12px] font-medium transition-colors hover:bg-secondary-background">
+              <Link href={secondaryAction.href} className="inline-flex h-11 items-center gap-2 rounded-lg border border-border bg-white px-4 text-[13px] font-medium transition-colors hover:bg-secondary-background">
                 {secondaryAction.label}<ArrowRight className="h-3.5 w-3.5" />
               </Link>
             )}
           </div>
         )}
       </div>
+      {visual && <div className="animate-in-delayed min-w-0">{visual}</div>}
     </header>
   );
 }
@@ -50,9 +54,9 @@ export function SectionHeading({
 }) {
   return (
     <div className="max-w-2xl">
-      <p className="text-[10px] font-semibold uppercase tracking-[.18em] text-secondary-text">{eyebrow}</p>
+      <p className="text-[11px] font-semibold uppercase tracking-[.18em] text-secondary-text">{eyebrow}</p>
       <h2 className="mt-4 text-3xl font-medium leading-tight tracking-[-.05em] sm:text-[42px]">{title}</h2>
-      {description && <p className="mt-4 text-[12px] leading-6 text-secondary-text">{description}</p>}
+      {description && <p className="mt-4 text-[15px] leading-7 text-secondary-text">{description}</p>}
     </div>
   );
 }
@@ -139,9 +143,9 @@ export function DarkCallout({
         <div aria-hidden="true" className="absolute inset-0 opacity-[.12]" style={{ backgroundImage: "radial-gradient(circle at 1px 1px, rgba(255,255,255,.55) 1px, transparent 0)", backgroundSize: "22px 22px" }} />
         <div className="relative grid gap-6 md:grid-cols-[1fr_auto] md:items-end">
           <div className="max-w-2xl">
-            <p className="text-[9px] font-semibold uppercase tracking-[.18em] text-white/50">A considered first step</p>
+            <p className="text-[11px] font-semibold uppercase tracking-[.18em] text-white/50">A considered first step</p>
             <h2 className="mt-3 text-2xl font-medium leading-tight tracking-[-.04em] sm:text-3xl">{title}</h2>
-            <p className="mt-3 text-[11px] leading-5 text-white/60">{description}</p>
+            <p className="mt-3 text-[14px] leading-6 text-white/60">{description}</p>
           </div>
           <Link href={actionHref} className="inline-flex h-10 w-fit items-center gap-2 rounded-lg bg-white px-4 text-[11px] font-medium text-zinc-950 transition-colors hover:bg-zinc-200">
             {actionLabel}<ArrowRight className="h-3.5 w-3.5" />

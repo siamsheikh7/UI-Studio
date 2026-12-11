@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, Check, FileText } from "lucide-react";
 import { CapabilityStatus } from "@/components/marketing/page-primitives";
+import { MarketingArtwork } from "@/components/marketing/marketing-artwork";
 
 export const metadata: Metadata = {
   title: "Writing an Effective Website Brief",
@@ -30,6 +31,7 @@ export default function BriefGuidePage() {
         <div className="flex flex-wrap items-center gap-3"><CapabilityStatus tone="neutral">Prompt writing</CapabilityStatus><span className="text-[9px] text-secondary-text">4 minute read</span></div>
         <h1 className="mt-5 text-[clamp(2.4rem,5vw,4.2rem)] font-medium leading-[1.02] tracking-[-.065em]">Writing an effective website brief</h1>
         <p className="mt-5 max-w-2xl text-[14px] leading-7 text-secondary-text">A useful website brief replaces vague adjectives with context. Tell the generation system what the site is for, who it serves, and what the design should help visitors do.</p>
+        <div className="mt-8"><MarketingArtwork variant="brief" /></div>
 
         <div className="mt-9 grid gap-3 sm:grid-cols-2">
           {prompts.map(([title, question], index) => (

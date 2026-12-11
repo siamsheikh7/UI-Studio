@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ArrowRight, BookOpen, FileText, Lightbulb } from "lucide-react";
 import { FAQSection } from "@/components/marketing/faq-section";
 import { PageIntro } from "@/components/marketing/page-primitives";
+import { MarketingArtwork } from "@/components/marketing/marketing-artwork";
 
 export const metadata: Metadata = {
   title: "Resources",
@@ -46,6 +47,7 @@ export default function ResourcesPage() {
         eyebrow="Resources"
         title="Useful context for your next website brief."
         description="Start with the practical guides below. They explain the current generation foundation and how to provide clear input without overstating what the product can do."
+        visual={<MarketingArtwork variant="library" />}
       />
       <section className="mx-auto max-w-[1160px] px-5 pb-12 sm:px-8 sm:pb-16">
         <div className="grid gap-3 md:grid-cols-3">
@@ -56,8 +58,8 @@ export default function ResourcesPage() {
                 <span className={`text-[9px] ${index === 1 ? "text-white/50" : "text-secondary-text"}`}>{label}</span>
               </div>
               <h2 className="mt-8 text-[15px] font-semibold leading-snug">{title}</h2>
-              <p className={`mt-3 text-[10px] leading-5 ${index === 1 ? "text-white/60" : "text-secondary-text"}`}>{summary}</p>
-              <Link href={href} className={`mt-auto inline-flex items-center gap-2 pt-6 text-[10px] font-medium ${index === 1 ? "text-white" : "text-foreground"}`}>Read guide <ArrowRight className="h-3.5 w-3.5" /></Link>
+              <p className={`mt-3 text-[13px] leading-6 ${index === 1 ? "text-white/60" : "text-secondary-text"}`}>{summary}</p>
+              <Link href={href} className={`mt-auto inline-flex items-center gap-2 pt-6 text-[13px] font-medium ${index === 1 ? "text-white" : "text-foreground"}`}>Read guide <ArrowRight className="h-3.5 w-3.5" /></Link>
             </article>
           ))}
         </div>

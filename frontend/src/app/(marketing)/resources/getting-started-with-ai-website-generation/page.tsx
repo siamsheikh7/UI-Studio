@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, Check, CircleAlert } from "lucide-react";
 import { CapabilityStatus } from "@/components/marketing/page-primitives";
+import { MarketingArtwork } from "@/components/marketing/marketing-artwork";
 
 export const metadata: Metadata = {
   title: "Getting Started with AI Website Generation",
@@ -29,6 +30,7 @@ export default function GettingStartedGuidePage() {
         <div className="flex flex-wrap items-center gap-3"><CapabilityStatus tone="available">Getting started</CapabilityStatus><span className="text-[9px] text-secondary-text">5 minute read</span></div>
         <h1 className="mt-5 text-[clamp(2.4rem,5vw,4.2rem)] font-medium leading-[1.02] tracking-[-.065em]">Getting started with AI website generation</h1>
         <p className="mt-5 max-w-2xl text-[14px] leading-7 text-secondary-text">A good first generation starts with a clear project brief and an available server-side AI provider. Here is what to expect from the current UI Studio workflow.</p>
+        <div className="mt-8"><MarketingArtwork variant="workflow" /></div>
 
         <div className="mt-9 rounded-2xl border border-zinc-200 bg-[#F6F6F5] p-5 sm:p-7">
           <h2 className="text-[12px] font-semibold">Before you begin</h2>
@@ -45,7 +47,7 @@ export default function GettingStartedGuidePage() {
 
         <aside className="mt-9 flex gap-3 rounded-xl border border-zinc-300 border-dashed bg-white p-4">
           <CircleAlert className="mt-0.5 h-4 w-4 shrink-0 text-zinc-500" />
-          <p className="text-[9px] leading-5 text-secondary-text">AI generation is unavailable until an administrator configures a provider and valid API key on the server. Provider usage and billing are determined by that provider.</p>
+          <p className="text-[13px] leading-6 text-secondary-text">AI generation is unavailable until an administrator configures a provider and valid API key on the server. Provider usage and billing are determined by that provider.</p>
         </aside>
       </article>
       <div className="mt-10 border-t border-border pt-5">

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, Braces, Check, CircleAlert } from "lucide-react";
 import { CapabilityStatus } from "@/components/marketing/page-primitives";
+import { MarketingArtwork } from "@/components/marketing/marketing-artwork";
 
 export const metadata: Metadata = {
   title: "How Schema Validation Works",
@@ -22,6 +23,7 @@ export default function SchemaGuidePage() {
         <div className="flex flex-wrap items-center gap-3"><CapabilityStatus tone="available">Design data</CapabilityStatus><span className="text-[9px] text-secondary-text">6 minute read</span></div>
         <h1 className="mt-5 text-[clamp(2.4rem,5vw,4.2rem)] font-medium leading-[1.02] tracking-[-.065em]">How schema validation keeps AI output predictable</h1>
         <p className="mt-5 max-w-2xl text-[14px] leading-7 text-secondary-text">AI responses can be inconsistent in shape. A shared schema gives UI Studio a defined structure to check before generated design data is stored.</p>
+        <div className="mt-8"><MarketingArtwork variant="schema" /></div>
 
         <div className="mt-9 rounded-2xl bg-zinc-900 p-5 text-white sm:p-7">
           <div className="flex items-center gap-2"><Braces className="h-4 w-4 text-white/70" /><p className="text-[10px] font-semibold">One validation boundary</p></div>

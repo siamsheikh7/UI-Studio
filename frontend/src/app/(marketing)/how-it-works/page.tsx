@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight, Check, CircleDot, Clock3, FileText, Layers3, ShieldCheck, Sparkles } from "lucide-react";
 import { CapabilityStatus, PageIntro, SectionHeading } from "@/components/marketing/page-primitives";
+import { MarketingArtwork } from "@/components/marketing/marketing-artwork";
 
 export const metadata: Metadata = {
   title: "How It Works",
@@ -33,6 +34,7 @@ export default function HowItWorksPage() {
         description="The current generation path is deliberately straightforward. You own the project, a configured provider returns structured data, and the backend validates it before saving."
         action={{ label: "Create a project", href: "/register" }}
         secondaryAction={{ label: "Explore features", href: "/features" }}
+        visual={<MarketingArtwork variant="workflow" />}
       />
 
       <section className="mx-auto max-w-[1000px] px-5 pb-14 sm:px-8 sm:pb-20">
@@ -45,7 +47,7 @@ export default function HowItWorksPage() {
                 <div>
                   <div className="flex flex-wrap items-center gap-2"><span className="font-mono text-[9px] text-secondary-text">{number}</span><CapabilityStatus tone={state === "Available" ? "available" : "planned"}>{state}</CapabilityStatus></div>
                   <h2 className="mt-2 text-[13px] font-semibold">{title}</h2>
-                  <p className="mt-1.5 max-w-2xl text-[10px] leading-5 text-secondary-text">{detail}</p>
+                  <p className="mt-1.5 max-w-2xl text-[13px] leading-6 text-secondary-text">{detail}</p>
                 </div>
                 {number === "04" && <span className="inline-flex items-center gap-1.5 text-[9px] text-secondary-text sm:justify-self-end"><Clock3 className="h-3.5 w-3.5" /> Synchronous request</span>}
               </li>
@@ -61,7 +63,7 @@ export default function HowItWorksPage() {
             <div className="flex flex-wrap items-center gap-2 text-[9px]">
               {["Your brief", "Generation service", "AI provider", "Design schema", "Project"].map((item, index) => <span key={item} className="flex items-center gap-2"><span className={`rounded-lg px-3 py-2 ${index === 4 ? "bg-zinc-900 text-white" : "border border-border bg-[#F6F6F5]"}`}>{item}</span>{index < 4 && <ArrowRight className="h-3 w-3 text-zinc-400" />}</span>)}
             </div>
-            <p className="mt-5 border-t border-border pt-4 text-[10px] leading-5 text-secondary-text">If a provider is not configured, generation cannot proceed. Requests do not silently produce a success-shaped placeholder design.</p>
+            <p className="mt-5 border-t border-border pt-4 text-[13px] leading-6 text-secondary-text">If a provider is not configured, generation cannot proceed. Requests do not silently produce a success-shaped placeholder design.</p>
           </div>
         </div>
       </section>

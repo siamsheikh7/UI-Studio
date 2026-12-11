@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { ArrowRight, FileStack, Menu, X } from "lucide-react";
 
 const links = [
@@ -17,6 +18,7 @@ const links = [
 export function PublicNavbar() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const pathname = usePathname();
+  const shouldReduceMotion = useReducedMotion();
 
   const closeMenu = () => setMobileOpen(false);
 
@@ -36,7 +38,7 @@ export function PublicNavbar() {
           <span className="text-[14px] font-semibold tracking-tight">UI Studio</span>
         </Link>
 
-        <div className="hidden items-center gap-0.5 xl:flex">
+        <div className="hidden items-center gap-0.5 min-[1021px]:flex">
           {links.map(({ label, href }) => {
             const active = pathname === href || pathname.startsWith(`${href}/`);
             return (
@@ -44,7 +46,7 @@ export function PublicNavbar() {
                 key={href}
                 href={href}
                 aria-current={active ? "page" : undefined}
-                className={`inline-flex h-9 items-center rounded-lg px-2.5 text-[11px] font-medium transition-colors ${active ? "bg-secondary-background text-foreground" : "text-secondary-text hover:bg-secondary-background hover:text-foreground"}`}
+                className={`inline-flex h-9 items-center rounded-lg px-2.5 text-[12px] font-medium transition-colors ${active ? "bg-secondary-background text-foreground" : "text-secondary-text hover:bg-secondary-background hover:text-foreground"}`}
               >
                 {label}
               </Link>
@@ -52,18 +54,18 @@ export function PublicNavbar() {
           })}
         </div>
 
-        <div className="hidden items-center gap-2 xl:flex">
-          <Link href="/login" className="rounded-lg px-3 py-2 text-[12px] font-medium text-secondary-text transition-colors hover:text-foreground">
+        <div className="hidden items-center gap-2 min-[1021px]:flex">
+          <Link href="/login" className="rounded-lg px-3 py-2 text-[13px] font-medium text-secondary-text transition-colors hover:text-foreground">
             Sign in
           </Link>
-          <Link href="/register" className="inline-flex h-9 items-center gap-2 rounded-lg bg-primary px-3.5 text-[12px] font-medium text-primary-foreground transition-all hover:bg-primary-hover">
+          <Link href="/register" className="inline-flex h-10 items-center gap-2 rounded-lg bg-primary px-4 text-[13px] font-medium text-primary-foreground transition-all hover:bg-primary-hover">
             Start Building <ArrowRight className="h-3.5 w-3.5" />
           </Link>
         </div>
 
         <button
           type="button"
-          className="grid h-9 w-9 place-items-center rounded-lg text-foreground transition-colors hover:bg-secondary-background xl:hidden"
+          className="grid h-10 w-10 place-items-center rounded-lg text-foreground transition-colors hover:bg-secondary-background min-[1021px]:hidden"
           aria-label={mobileOpen ? "Close menu" : "Open menu"}
           aria-expanded={mobileOpen}
           aria-controls="public-mobile-menu"
@@ -72,37 +74,43 @@ export function PublicNavbar() {
           {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
         </button>
 
-        {mobileOpen && (
-          <div
-            id="public-mobile-menu"
-            className="absolute left-0 right-0 top-[67px] border-b border-border bg-background shadow-lg xl:hidden"
-          >
-            <div className="space-y-1 px-5 py-4">
-              {links.map(({ label, href }) => {
-                const active = pathname === href || pathname.startsWith(`${href}/`);
-                return (
-                  <Link
-                    key={href}
-                    href={href}
-                    aria-current={active ? "page" : undefined}
-                    onClick={closeMenu}
-                    className={`block rounded-lg px-3 py-2.5 text-[13px] font-medium transition-colors ${active ? "bg-secondary-background text-foreground" : "text-secondary-text hover:bg-secondary-background hover:text-foreground"}`}
-                  >
-                    {label}
+        <AnimatePresence>
+          {mobileOpen && (
+            <motion.div
+              id="public-mobile-menu"
+              initial={{ opacity: 0, y: -8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -8 }}
+              transition={{ duration: shouldReduceMotion ? 0 : 0.18, ease: "easeOut" }}
+              className="absolute left-0 right-0 top-[67px] border-b border-border bg-background shadow-lg min-[1021px]:hidden"
+            >
+              <div className="space-y-1 px-5 py-4 sm:px-8">
+                {links.map(({ label, href }) => {
+                  const active = pathname === href || pathname.startsWith(`${href}/`);
+                  return (
+                    <Link
+                      key={href}
+                      href={href}
+                      aria-current={active ? "page" : undefined}
+                      onClick={closeMenu}
+                      className={`block rounded-lg px-3 py-3 text-[15px] font-medium transition-colors ${active ? "bg-secondary-background text-foreground" : "text-secondary-text hover:bg-secondary-background hover:text-foreground"}`}
+                    >
+                      {label}
+                    </Link>
+                  );
+                })}
+                <div className="grid grid-cols-2 gap-2 border-t border-border pt-3">
+                  <Link href="/login" onClick={closeMenu} className="rounded-lg border border-border px-3 py-3 text-center text-[14px] font-medium">
+                    Sign in
                   </Link>
-                );
-              })}
-              <div className="grid grid-cols-2 gap-2 border-t border-border pt-3">
-                <Link href="/login" onClick={closeMenu} className="rounded-lg border border-border px-3 py-2.5 text-center text-[12px] font-medium">
-                  Sign in
-                </Link>
-                <Link href="/register" onClick={closeMenu} className="rounded-lg bg-primary px-3 py-2.5 text-center text-[12px] font-medium text-primary-foreground">
-                  Start Building
-                </Link>
+                  <Link href="/register" onClick={closeMenu} className="rounded-lg bg-primary px-3 py-3 text-center text-[14px] font-medium text-primary-foreground">
+                    Start Building
+                  </Link>
+                </div>
               </div>
-            </div>
-          </div>
-        )}
+            </motion.div>
+          )}
+        </AnimatePresence>
       </nav>
     </header>
   );
