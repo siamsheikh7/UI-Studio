@@ -1,135 +1,70 @@
-import { randomUUID } from "node:crypto";
 import { Router } from "express";
-import { z } from "zod";
-import { asyncHandler, AppError } from "../middlewares/errorHandler.js";
+import rateLimit from "express-rate-limit";
+import { createGenerationController } from "../controllers/generation.controller.js";
+import { authenticate } from "../middlewares/authenticate.js";
+import { AppError } from "../middlewares/errorHandler.js";
 import { validateBody } from "../middlewares/validation.js";
+import {
+  createProject,
+  deleteProject,
+  getProject,
+  listProjects,
+  updateProject,
+} from "../controllers/project.controller.js";
+import { projectGenerationService } from "../services/generation.service.js";
+import {
+  createProjectSchema,
+  updateProjectSchema,
+} from "../validation/project.schemas.js";
+import { generateProjectSchema } from "../validation/generation.schemas.js";
 
-interface Project {
-  id: string;
-  name: string;
-  description: string;
-  createdAt: string;
-  updatedAt: string;
-  designId: string | null;
-}
-
-const projectBodySchema = z.object({
-  name: z.string().trim().min(1, "Project name is required"),
-  description: z.string().trim().optional(),
+const generationLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 10,
+  standardHeaders: true,
+  legacyHeaders: false,
+  keyGenerator: (req) => req.auth?.userId ?? "unauthenticated",
+  message: {
+    status: "fail",
+    message: "Too many website generation requests",
+  },
 });
 
-const projectPatchSchema = z
-  .object({
-    name: z.string().trim().min(1).optional(),
-    description: z.string().trim().optional(),
-  })
-  .refine((body) => Object.keys(body).length > 0, {
-    message: "At least one project field is required",
-  });
+export function createProjectsRouter(
+  generationService = projectGenerationService
+): Router {
+  const router = Router();
+  const generationController = createGenerationController(generationService);
 
-const router = Router();
-let projects: Project[] = [];
+  router.use(authenticate);
 
-router.get(
-  "/",
-  asyncHandler(async (req, res) => {
-    const querySchema = z.object({
-      page: z.coerce.number().int().positive().default(1),
-      limit: z.coerce.number().int().positive().max(100).default(20),
-      search: z.string().optional(),
+  for (const parameter of ["id", "generationId"]) {
+    router.param(parameter, (_req, _res, next, value: string) => {
+      if (!/^[\da-f]{24}$/i.test(value)) {
+        next(new AppError(`Invalid ${parameter}`, 400));
+        return;
+      }
+      next();
     });
-    const parsedQuery = querySchema.safeParse(req.query);
-    if (!parsedQuery.success) {
-      throw new AppError("Invalid project list query", 400, parsedQuery.error.issues);
-    }
+  }
 
-    const { page, limit, search } = parsedQuery.data;
-    const normalizedSearch = search?.trim().toLowerCase();
-    const filtered = normalizedSearch
-      ? projects.filter(
-          (project) =>
-            project.name.toLowerCase().includes(normalizedSearch) ||
-            project.description.toLowerCase().includes(normalizedSearch)
-        )
-      : projects;
-    const total = filtered.length;
+  router.get("/", listProjects);
+  router.post("/", validateBody(createProjectSchema), createProject);
+  router.post(
+    "/:id/generations",
+    generationLimiter,
+    validateBody(generateProjectSchema),
+    generationController.generate
+  );
+  router.get("/:id/generations", generationController.list);
+  router.get("/:id/generations/:generationId", generationController.get);
+  router.get("/:id", getProject);
+  router.patch("/:id", validateBody(updateProjectSchema), updateProject);
+  router.delete("/:id", deleteProject);
 
-    res.json({
-      status: "success",
-      data: filtered.slice((page - 1) * limit, page * limit),
-      pagination: {
-        page,
-        limit,
-        total,
-        totalPages: Math.ceil(total / limit),
-      },
-    });
-  })
-);
+  return router;
+}
 
-router.post(
-  "/",
-  validateBody(projectBodySchema),
-  asyncHandler(async (req, res) => {
-    const { name, description } = req.body as z.infer<
-      typeof projectBodySchema
-    >;
-    const timestamp = new Date().toISOString();
-    const project: Project = {
-      id: randomUUID(),
-      name,
-      description: description ?? "",
-      createdAt: timestamp,
-      updatedAt: timestamp,
-      designId: null,
-    };
-
-    projects.push(project);
-    res.status(201).json({ status: "success", data: project });
-  })
-);
-
-router.get(
-  "/:id",
-  asyncHandler(async (req, res) => {
-    const project = projects.find((item) => item.id === req.params.id);
-    if (!project) {
-      throw new AppError("Project not found", 404);
-    }
-    res.json({ status: "success", data: project });
-  })
-);
-
-router.patch(
-  "/:id",
-  validateBody(projectPatchSchema),
-  asyncHandler(async (req, res) => {
-    const index = projects.findIndex((item) => item.id === req.params.id);
-    if (index === -1) {
-      throw new AppError("Project not found", 404);
-    }
-
-    const changes = req.body as z.infer<typeof projectPatchSchema>;
-    projects[index] = {
-      ...projects[index],
-      ...changes,
-      updatedAt: new Date().toISOString(),
-    };
-    res.json({ status: "success", data: projects[index] });
-  })
-);
-
-router.delete(
-  "/:id",
-  asyncHandler(async (req, res) => {
-    const index = projects.findIndex((item) => item.id === req.params.id);
-    if (index === -1) {
-      throw new AppError("Project not found", 404);
-    }
-
-    projects.splice(index, 1);
-    res.json({ status: "success", message: "Project deleted" });
-  })
-);
+const router = createProjectsRouter();
 
 export default router;

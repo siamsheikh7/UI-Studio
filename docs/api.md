@@ -186,6 +186,15 @@ Send the refresh cookie to invalidate the refresh session and clear the cookie.
 
 ### Projects
 
+All project endpoints require an access token:
+```
+Authorization: Bearer <access-token>
+```
+
+Project ownership always comes from the authenticated account. Requests cannot
+assign or change `ownerId`. A project belonging to another account is reported
+as `404 Project not found`, the same as a missing project.
+
 #### List Projects
 ```
 GET /projects
@@ -196,18 +205,36 @@ GET /projects
 |-------|------|---------|-------------|
 | page | number | 1 | Page number |
 | limit | number | 20 | Items per page |
-| search | string | - | Search by name/description |
+| search | string | - | Case-insensitive project-name search |
+| status | string | - | `draft`, `generating`, `ready`, or `failed` |
+| sortBy | string | `createdAt` | `createdAt` or `updatedAt` |
+| sortOrder | string | `desc` | `asc` or `desc` |
+
+`limit` is capped at 100. Soft-deleted projects are excluded.
 
 **Response (200):**
 ```json
 {
   "status": "success",
-  "data": [...],
+  "data": [
+    {
+      "id": "mongodb-id",
+      "ownerId": "owner-mongodb-id",
+      "name": "My Website",
+      "description": "A beautiful website",
+      "status": "draft",
+      "design": null,
+      "thumbnail": null,
+      "deletedAt": null,
+      "createdAt": "2026-12-11T00:00:00.000Z",
+      "updatedAt": "2026-12-11T00:00:00.000Z"
+    }
+  ],
   "pagination": {
     "page": 1,
     "limit": 20,
-    "total": 50,
-    "totalPages": 3
+    "total": 1,
+    "totalPages": 1
   }
 }
 ```
@@ -221,21 +248,48 @@ POST /projects
 ```json
 {
   "name": "My Website",
-  "description": "A beautiful website"
+  "description": "A beautiful website",
+  "status": "draft",
+  "design": {
+    "id": "5d6b7a16-3ed2-49e1-a162-4c5f8ebca0fd",
+    "name": "My Website Design",
+    "version": "1.0.0",
+    "schemaVersion": "1.0.0",
+    "root": {
+      "id": "72a5e870-93c0-4b89-8b5a-854e4e6d13f7",
+      "type": "page"
+    },
+    "registeredComponents": {},
+    "exportSettings": {
+      "target": "nextjs",
+      "includeComponents": true,
+      "minify": false
+    }
+  },
+  "thumbnail": "https://cdn.example.com/site-preview.png"
 }
 ```
+
+`name` is required (1–120 characters). Description is optional (up to 5,000
+characters). Status defaults to `draft`; `design` is validated with the shared
+Design JSON schema. A thumbnail may be an HTTP(S) URL or a local `/storage...`
+reference. Do not send `ownerId` or database-managed fields.
 
 **Response (201):**
 ```json
 {
   "status": "success",
   "data": {
-    "id": "uuid",
+    "id": "mongodb-id",
+    "ownerId": "owner-mongodb-id",
     "name": "My Website",
     "description": "A beautiful website",
-    "createdAt": "2024-01-01T00:00:00.000Z",
-    "updatedAt": "2024-01-01T00:00:00.000Z",
-    "designId": null
+    "status": "draft",
+    "design": null,
+    "thumbnail": null,
+    "deletedAt": null,
+    "createdAt": "2026-12-11T00:00:00.000Z",
+    "updatedAt": "2026-12-11T00:00:00.000Z"
   }
 }
 ```
@@ -249,7 +303,18 @@ GET /projects/:id
 ```json
 {
   "status": "success",
-  "data": {...}
+  "data": {
+    "id": "mongodb-id",
+    "ownerId": "owner-mongodb-id",
+    "name": "My Website",
+    "description": "A beautiful website",
+    "status": "draft",
+    "design": null,
+    "thumbnail": null,
+    "deletedAt": null,
+    "createdAt": "2026-12-11T00:00:00.000Z",
+    "updatedAt": "2026-12-11T00:00:00.000Z"
+  }
 }
 ```
 
@@ -258,13 +323,26 @@ GET /projects/:id
 PATCH /projects/:id
 ```
 
-**Body:** Any project fields
+Accepts any non-empty combination of `name`, `description`, `status`, `design`,
+and `thumbnail`. Send `null` for `design` or `thumbnail` to remove it. Unknown
+fields—including `ownerId`, timestamps, and `deletedAt`—are rejected.
 
 **Response (200):**
 ```json
 {
   "status": "success",
-  "data": {...}
+  "data": {
+    "id": "mongodb-id",
+    "ownerId": "owner-mongodb-id",
+    "name": "Updated Website",
+    "description": "Updated description",
+    "status": "ready",
+    "design": null,
+    "thumbnail": null,
+    "deletedAt": null,
+    "createdAt": "2026-12-11T00:00:00.000Z",
+    "updatedAt": "2026-12-11T00:01:00.000Z"
+  }
 }
 ```
 
@@ -277,9 +355,118 @@ DELETE /projects/:id
 ```json
 {
   "status": "success",
-  "message": "Project deleted"
+  "message": "Project deleted successfully",
+  "data": null
 }
 ```
+
+Deletion is soft: `deletedAt` is set and the project is omitted from list,
+retrieve, update, and subsequent delete operations.
+
+Invalid input or MongoDB IDs return HTTP 400. Missing or non-owned projects
+return HTTP 404. Missing/invalid access tokens return HTTP 401; unavailable
+MongoDB returns HTTP 503. Unexpected database failures return a generic HTTP
+500 response without database details.
+
+#### Generate a website design
+```
+POST /projects/:id/generations
+Authorization: Bearer <access-token>
+Idempotency-Key: <unique-request-key>
+```
+
+Generation is synchronous: the request remains open until the configured
+provider returns a design or fails. The current worker uses BullMQ but is not
+wired to persist generation results, and Redis is optional, so this endpoint
+does not report queued/background work.
+
+**Body:**
+```json
+{
+  "requirements": "Create a responsive marketing website for a boutique travel company.",
+  "preferences": {
+    "style": "Warm editorial with large photography",
+    "colorPalette": ["#234567", "#fff"],
+    "typography": "Serif headings and sans-serif body",
+    "layout": "A clear hero, destination cards, and a booking call to action"
+  }
+}
+```
+
+`requirements` is required (10–12,000 characters). Preferences are optional;
+supported fields are `style`, `colorPalette`, `typography`, and `layout`.
+The server validates generated JSON against the shared Design schema before
+persisting it. On success, the project design is replaced and project status
+becomes `ready`.
+
+**Response (201; a completed idempotent replay returns 200):**
+```json
+{
+  "status": "success",
+  "data": {
+    "generation": {
+      "id": "generation-mongodb-id",
+      "projectId": "project-mongodb-id",
+      "status": "completed",
+      "provider": "anthropic",
+      "model": "claude-sonnet-4-20250514",
+      "attemptCount": 1,
+      "tokenUsage": {
+        "promptTokens": 1200,
+        "completionTokens": 2400,
+        "totalTokens": 3600
+      },
+      "design": {},
+      "error": null
+    },
+    "project": {
+      "id": "project-mongodb-id",
+      "name": "My Website",
+      "status": "ready",
+      "design": {},
+      "updatedAt": "2026-12-11T00:00:00.000Z"
+    },
+    "replayed": false
+  }
+}
+```
+
+The lifecycle is `processing`, `completed`, or `failed`; it does not report a
+queued status. A generation history record is saved for each accepted attempt.
+If the provider key is missing, generation fails safely with HTTP 503 and its
+failed record remains available in history. Transient provider timeouts and
+invalid schema output are retried up to `AI_GENERATION_MAX_RETRIES`.
+
+When supplied, `Idempotency-Key` must contain 1–128 printable non-space
+characters. Reusing the key with the same input returns the previous completed
+result without another provider call. Reusing it with different input returns
+HTTP 409. Only one generation may process a project at a time.
+
+#### List generation history
+```
+GET /projects/:id/generations?page=1&limit=20
+Authorization: Bearer <access-token>
+```
+
+Returns paginated history metadata for the authenticated project's generations.
+The history list omits the Design payload; use the detail endpoint to retrieve
+the generated design.
+
+#### Get a generation
+```
+GET /projects/:id/generations/:generationId
+Authorization: Bearer <access-token>
+```
+
+Returns the generation record, including its validated Design when completed.
+Both the project and generation must belong to the authenticated user.
+
+Generation failures return a safe error code/message and generation ID; provider
+messages, credentials, raw invalid output, and stack traces are not returned.
+HTTP 400 indicates invalid input/IDs, 401 missing or invalid access token, 404
+missing or non-owned resources, 409 an active/conflicting idempotent request,
+429 rate limiting, 502 provider/schema failure, 503 missing provider
+configuration or temporary provider unavailability, and 504 provider timeout.
 
 ---
 

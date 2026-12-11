@@ -3,7 +3,11 @@ import { createServer } from "node:http";
 import { after, before, test } from "node:test";
 import { randomUUID } from "node:crypto";
 import { app } from "../dist/app.js";
-import { connectDB, disconnectDB } from "../dist/config/database.js";
+import {
+  connectDB,
+  disconnectDB,
+  getDatabaseStatus,
+} from "../dist/config/database.js";
 import User from "../dist/models/user.model.js";
 import { refreshCookieName } from "../dist/services/auth.service.js";
 
@@ -15,6 +19,11 @@ let baseUrl;
 
 before(async () => {
   await connectDB();
+  assert.equal(
+    getDatabaseStatus().status,
+    "connected",
+    "MongoDB must be connected to run authentication integration tests"
+  );
   await User.init();
   await User.deleteMany({
     email: /^auth-test-[0-9a-f-]+@example\.invalid$/i,

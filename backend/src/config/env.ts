@@ -49,6 +49,20 @@ const environmentSchema = z.object({
   OPENAI_API_KEY: z.string().optional(),
   GEMINI_API_KEY: z.string().optional(),
   ANTHROPIC_API_KEY: z.string().optional(),
+  OPENAI_MODEL: z
+    .string()
+    .optional()
+    .transform((value) => (value?.trim() ? value.trim() : undefined)),
+  GEMINI_MODEL: z
+    .string()
+    .optional()
+    .transform((value) => (value?.trim() ? value.trim() : undefined)),
+  ANTHROPIC_MODEL: z
+    .string()
+    .optional()
+    .transform((value) => (value?.trim() ? value.trim() : undefined)),
+  AI_REQUEST_TIMEOUT_MS: z.coerce.number().int().min(1000).max(120_000).default(45_000),
+  AI_GENERATION_MAX_RETRIES: z.coerce.number().int().min(0).max(2).default(1),
   STORAGE_PROVIDER: z.enum(["local", "s3"]).default("local"),
   STORAGE_DIRECTORY: z.string().default("./uploads"),
   FRONTEND_URL: z.string().default("http://localhost:3000"),

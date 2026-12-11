@@ -4,13 +4,18 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "predev": "npm run build --workspace=@ui-studio/shared",
     "dev": "tsx watch src/server.ts",
+    "prebuild": "npm run build --workspace=@ui-studio/shared",
     "build": "tsc -p tsconfig.json",
     "start": "node dist/server.js",
-    "test": "npm run build && node --test test/app.test.js test/provider.test.js test/auth.integration.test.js",
+    "pretest": "npm run build --workspace=@ui-studio/shared",
+    "test": "npm run build && node --test test/app.test.js test/provider.test.js test/auth.integration.test.js test/project.integration.test.js test/generation.integration.test.js",
+    "pretypecheck": "npm run build --workspace=@ui-studio/shared",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@ui-studio/shared": "0.1.0",
     "@anthropic-ai/sdk": "^1.19.0",
     "@google/genai": "^3.9.0",
     "@types/cors": "^2.8.19",

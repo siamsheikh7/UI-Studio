@@ -65,26 +65,10 @@ test("health and project API return expected responses", async () => {
   const invalidResponse = await fetch(`${baseUrl}/projects`, {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ name: "" }),
+    body: JSON.stringify({ name: "A project" }),
   });
-  assert.equal(invalidResponse.status, 400);
-  assert.equal((await invalidResponse.json()).status, "fail");
+  assert.equal(invalidResponse.status, 401);
 
-  const createResponse = await fetch(`${baseUrl}/projects`, {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ name: "API smoke test", description: "temporary" }),
-  });
-  assert.equal(createResponse.status, 201);
-  const created = (await createResponse.json()).data;
-  assert.equal(created.name, "API smoke test");
-
-  const readResponse = await fetch(`${baseUrl}/projects/${created.id}`);
-  assert.equal(readResponse.status, 200);
-  assert.equal((await readResponse.json()).data.id, created.id);
-
-  const deleteResponse = await fetch(`${baseUrl}/projects/${created.id}`, {
-    method: "DELETE",
-  });
-  assert.equal(deleteResponse.status, 200);
+  const unauthenticatedList = await fetch(`${baseUrl}/projects`);
+  assert.equal(unauthenticatedList.status, 401);
 });

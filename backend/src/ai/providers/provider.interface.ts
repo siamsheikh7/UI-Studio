@@ -62,10 +62,10 @@ export abstract class AIProviderAdapter {
 
   abstract sendRequest(request: AIRequest): Promise<AIResponse>;
 
-  async parseStructuredResponse<T>(
+  async parseStructuredResponse<T extends z.ZodTypeAny>(
     response: AIResponse,
-    schema: z.ZodType<T>
-  ): Promise<StructuredAIResponse<T>> {
+    schema: T
+  ): Promise<StructuredAIResponse<z.output<T>>> {
     if (!response.success) {
       throw new Error(response.error?.message ?? "AI request failed");
     }
@@ -111,10 +111,10 @@ Design context: ${context.design ? JSON.stringify(context.design, null, 2) : "No
 `;
   }
 
-  async validateResponse<T>(
+  async validateResponse<T extends z.ZodTypeAny>(
     response: AIResponse,
-    schema: z.ZodType<T>
-  ): Promise<StructuredAIResponse<T>> {
+    schema: T
+  ): Promise<StructuredAIResponse<z.output<T>>> {
     return this.parseStructuredResponse(response, schema);
   }
 
