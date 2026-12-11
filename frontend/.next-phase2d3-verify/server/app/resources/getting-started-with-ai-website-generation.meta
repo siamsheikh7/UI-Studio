@@ -1,0 +1,15 @@
+{
+  "headers": {
+    "x-nextjs-stale-time": "300",
+    "x-nextjs-prerender": "1",
+    "x-next-cache-tags": "_N_T_/layout,_N_T_/(marketing)/layout,_N_T_/(marketing)/resources/layout,_N_T_/(marketing)/resources/getting-started-with-ai-website-generation/layout,_N_T_/(marketing)/resources/getting-started-with-ai-website-generation/page,_N_T_/resources/getting-started-with-ai-website-generation"
+  },
+  "routeCache": {
+    "key": "/route-cache/APP_PAGE/68e4372a1c7f0361b81858cdb227a0df38d993bd545f3e38405b5b5bcbb890e3/$/resources/getting-started-with-ai-website-generation",
+    "owner": {
+      "kind": "APP_PAGE",
+      "sourceRoute": "/(marketing)/resources/getting-started-with-ai-website-generation/page"
+    },
+    "isFallback": false
+  }
+}

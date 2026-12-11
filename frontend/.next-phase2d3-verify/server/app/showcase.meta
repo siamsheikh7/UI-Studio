@@ -1,0 +1,15 @@
+{
+  "headers": {
+    "x-nextjs-stale-time": "300",
+    "x-nextjs-prerender": "1",
+    "x-next-cache-tags": "_N_T_/layout,_N_T_/(marketing)/layout,_N_T_/(marketing)/showcase/layout,_N_T_/(marketing)/showcase/page,_N_T_/showcase"
+  },
+  "routeCache": {
+    "key": "/route-cache/APP_PAGE/95dc555aba52aaf6b825dd2643e60ffdaa56405611a5b49f348183b9d418553a/$/showcase",
+    "owner": {
+      "kind": "APP_PAGE",
+      "sourceRoute": "/(marketing)/showcase/page"
+    },
+    "isFallback": false
+  }
+}

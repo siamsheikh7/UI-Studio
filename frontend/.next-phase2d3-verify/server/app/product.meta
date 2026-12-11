@@ -1,0 +1,15 @@
+{
+  "headers": {
+    "x-nextjs-stale-time": "300",
+    "x-nextjs-prerender": "1",
+    "x-next-cache-tags": "_N_T_/layout,_N_T_/(marketing)/layout,_N_T_/(marketing)/product/layout,_N_T_/(marketing)/product/page,_N_T_/product"
+  },
+  "routeCache": {
+    "key": "/route-cache/APP_PAGE/3f4130e875b08685afe1da3ef3e470e1601ae8cfb5fe25e84d87c0734a2eaf1b/$/product",
+    "owner": {
+      "kind": "APP_PAGE",
+      "sourceRoute": "/(marketing)/product/page"
+    },
+    "isFallback": false
+  }
+}

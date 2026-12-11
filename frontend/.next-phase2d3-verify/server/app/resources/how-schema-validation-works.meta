@@ -1,0 +1,15 @@
+{
+  "headers": {
+    "x-nextjs-stale-time": "300",
+    "x-nextjs-prerender": "1",
+    "x-next-cache-tags": "_N_T_/layout,_N_T_/(marketing)/layout,_N_T_/(marketing)/resources/layout,_N_T_/(marketing)/resources/how-schema-validation-works/layout,_N_T_/(marketing)/resources/how-schema-validation-works/page,_N_T_/resources/how-schema-validation-works"
+  },
+  "routeCache": {
+    "key": "/route-cache/APP_PAGE/8a8e89647a6fa57cf988ecef4813cbc8d0db2813532e7637085f759114ef75a2/$/resources/how-schema-validation-works",
+    "owner": {
+      "kind": "APP_PAGE",
+      "sourceRoute": "/(marketing)/resources/how-schema-validation-works/page"
+    },
+    "isFallback": false
+  }
+}
