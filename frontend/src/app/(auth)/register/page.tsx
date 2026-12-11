@@ -217,7 +217,7 @@ export default function RegisterPage() {
             <CardHeader className="text-center pb-2">
               <CardTitle className="text-heading-lg">Create your account</CardTitle>
               <CardDescription className="text-body-md">
-                Start your free 14-day trial
+                Create a private workspace for your projects
               </CardDescription>
             </CardHeader>
             <CardContent className="pt-0">

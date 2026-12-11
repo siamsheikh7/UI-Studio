@@ -6,14 +6,19 @@ import { usePathname, useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   ArrowUpRight,
+  Bell,
   ChevronDown,
+  CircleHelp,
   FileStack,
   FolderKanban,
   LayoutDashboard,
   LogOut,
   Menu,
   Moon,
+  PanelLeftClose,
+  PanelLeftOpen,
   Plus,
+  Search,
   Settings,
   Sun,
   X,
@@ -25,6 +30,7 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
@@ -49,6 +55,7 @@ export default function DashboardLayout({
   const pathname = usePathname();
   const router = useRouter();
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [user, setUser] = useState<User | null>(null);
   const [theme, setTheme] = useState<"light" | "dark">("light");
   const [signingOut, setSigningOut] = useState(false);
@@ -113,12 +120,12 @@ export default function DashboardLayout({
 
   const sidebar = (
     <>
-      <div className="flex h-[76px] items-center justify-between border-b border-border px-6">
+      <div className={`flex h-[76px] items-center border-b border-border ${sidebarCollapsed ? "justify-center px-2 lg:px-0" : "justify-between px-6"}`}>
         <Link href="/dashboard" className="flex items-center gap-3" onClick={() => setSidebarOpen(false)}>
           <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary text-primary-foreground">
             <FileStack className="h-[18px] w-[18px]" strokeWidth={2} />
           </span>
-          <span className="font-semibold tracking-tight text-[15px]">UI Studio</span>
+          <span className={`font-semibold tracking-tight text-[15px] ${sidebarCollapsed ? "lg:hidden" : ""}`}>UI Studio</span>
         </Link>
         <button
           type="button"
@@ -131,7 +138,7 @@ export default function DashboardLayout({
       </div>
 
       <nav className="flex-1 space-y-1 px-4 py-7" aria-label="Main navigation">
-        <p className="px-3 pb-3 text-[10px] font-semibold uppercase tracking-[0.16em] text-secondary-text">
+        <p className={`px-3 pb-3 text-[10px] font-semibold uppercase tracking-[0.16em] text-secondary-text ${sidebarCollapsed ? "lg:hidden" : ""}`}>
           Workspace
         </p>
         {navigation.map(({ label, href, icon: Icon }) => {
@@ -144,29 +151,30 @@ export default function DashboardLayout({
               aria-current={active ? "page" : undefined}
               className={cn(
                 "group flex items-center gap-3 rounded-lg px-3 py-2.5 text-[13px] font-medium transition-colors",
+                sidebarCollapsed ? "lg:justify-center lg:px-0" : "",
                 active
                   ? "bg-primary text-primary-foreground"
                   : "text-secondary-text hover:bg-secondary-background hover:text-foreground"
               )}
             >
               <Icon className="h-[17px] w-[17px]" strokeWidth={1.8} />
-              {label}
-              {active && <ArrowUpRight className="ml-auto h-3.5 w-3.5 opacity-60" />}
+              <span className={sidebarCollapsed ? "lg:hidden" : ""}>{label}</span>
+              {active && <ArrowUpRight className={`ml-auto h-3.5 w-3.5 opacity-60 ${sidebarCollapsed ? "lg:hidden" : ""}`} />}
             </Link>
           );
         })}
         <div className="mt-7 border-t border-border pt-6">
-          <p className="px-3 pb-3 text-[10px] font-semibold uppercase tracking-[0.16em] text-secondary-text">
+          <p className={`px-3 pb-3 text-[10px] font-semibold uppercase tracking-[0.16em] text-secondary-text ${sidebarCollapsed ? "lg:hidden" : ""}`}>
             Studio
           </p>
           <span
             aria-disabled="true"
             title="Templates are coming soon"
-            className="flex cursor-not-allowed items-center gap-3 rounded-lg px-3 py-2.5 text-[13px] font-medium text-secondary-text/60"
+            className={`flex cursor-not-allowed items-center gap-3 rounded-lg px-3 py-2.5 text-[13px] font-medium text-secondary-text/60 ${sidebarCollapsed ? "lg:justify-center lg:px-0" : ""}`}
           >
             <FileStack className="h-[17px] w-[17px]" strokeWidth={1.8} />
-            Templates
-            <span className="ml-auto text-[10px] uppercase tracking-wider">Soon</span>
+            <span className={sidebarCollapsed ? "lg:hidden" : ""}>Templates</span>
+            <span className={`ml-auto text-[10px] uppercase tracking-wider ${sidebarCollapsed ? "lg:hidden" : ""}`}>Soon</span>
           </span>
         </div>
       </nav>
@@ -174,18 +182,18 @@ export default function DashboardLayout({
       <div className="border-t border-border p-4">
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <button className="flex w-full items-center gap-3 rounded-xl p-2 text-left transition-colors hover:bg-secondary-background">
+            <button className={`flex w-full items-center gap-3 rounded-xl p-2 text-left transition-colors hover:bg-secondary-background ${sidebarCollapsed ? "lg:justify-center" : ""}`}>
               <Avatar className="h-9 w-9">
                 {user?.avatar && <AvatarImage src={user.avatar} alt="" />}
                 <AvatarFallback className="bg-primary text-xs font-medium text-primary-foreground">
                   {initials}
                 </AvatarFallback>
               </Avatar>
-              <span className="min-w-0 flex-1">
+              <span className={`min-w-0 flex-1 ${sidebarCollapsed ? "lg:hidden" : ""}`}>
                 <span className="block truncate text-[13px] font-medium">{user?.name ?? "Your account"}</span>
                 <span className="mt-0.5 block truncate text-[11px] text-secondary-text">{user?.email ?? ""}</span>
               </span>
-              <ChevronDown className="h-4 w-4 text-secondary-text" />
+              <ChevronDown className={`h-4 w-4 text-secondary-text ${sidebarCollapsed ? "lg:hidden" : ""}`} />
             </button>
           </DropdownMenuTrigger>
           <DropdownMenuContent className="w-60" align="end">
@@ -206,7 +214,7 @@ export default function DashboardLayout({
 
   return (
     <div className="min-h-screen bg-background">
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-[252px] flex-col border-r border-border bg-surface-elevated lg:flex">
+      <aside className={`fixed inset-y-0 left-0 z-30 hidden flex-col border-r border-border bg-surface-elevated transition-[width] duration-200 lg:flex ${sidebarCollapsed ? "w-[76px]" : "w-[252px]"}`}>
         {sidebar}
       </aside>
 
@@ -234,7 +242,7 @@ export default function DashboardLayout({
         )}
       </AnimatePresence>
 
-      <div className="min-h-screen lg:pl-[252px]">
+      <div className={`min-h-screen transition-[padding] duration-200 ${sidebarCollapsed ? "lg:pl-[76px]" : "lg:pl-[252px]"}`}>
         <header className="sticky top-0 z-20 flex h-[68px] items-center justify-between border-b border-border bg-background/90 px-4 backdrop-blur-xl sm:px-7 lg:px-10">
           <div className="flex items-center gap-3">
             <button
@@ -245,9 +253,82 @@ export default function DashboardLayout({
             >
               <Menu className="h-5 w-5" />
             </button>
+            <button
+              type="button"
+              onClick={() => setSidebarCollapsed((collapsed) => !collapsed)}
+              className="hidden rounded-lg p-2 text-secondary-text transition-colors hover:bg-secondary-background hover:text-foreground lg:inline-flex"
+              aria-label={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+              aria-pressed={sidebarCollapsed}
+            >
+              {sidebarCollapsed ? <PanelLeftOpen className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />}
+            </button>
             <span className="text-[13px] font-medium text-secondary-text">{title}</span>
           </div>
           <div className="flex items-center gap-2">
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <button type="button" className="hidden h-9 items-center gap-2 rounded-lg border border-border px-3 text-[11px] font-medium transition-colors hover:bg-secondary-background sm:inline-flex">
+                  <span className="grid h-5 w-5 place-items-center rounded bg-primary text-[9px] text-primary-foreground">P</span>
+                  Personal workspace <ChevronDown className="h-3.5 w-3.5 text-secondary-text" />
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="start" className="w-56">
+                <DropdownMenuLabel className="text-[10px] uppercase tracking-wider text-secondary-text">Workspace</DropdownMenuLabel>
+                <DropdownMenuItem disabled className="text-xs">
+                  <span className="mr-2 grid h-5 w-5 place-items-center rounded bg-primary text-[9px] text-primary-foreground">P</span>
+                  Personal workspace · Current
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+
+            <form
+              role="search"
+              className="relative hidden w-[210px] md:block xl:w-[250px]"
+              onSubmit={(event) => {
+                event.preventDefault();
+                const formData = new FormData(event.currentTarget);
+                const query = String(formData.get("workspace-search") ?? "").trim();
+                router.push(query ? `/projects?search=${encodeURIComponent(query)}` : "/projects");
+              }}
+            >
+              <Search className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-secondary-text" />
+              <input
+                name="workspace-search"
+                type="search"
+                placeholder="Search projects…"
+                aria-label="Search projects"
+                className="h-9 w-full rounded-lg border border-border bg-surface-elevated pl-9 pr-3 text-[11px] outline-none transition-colors placeholder:text-secondary-text/70 focus-visible:border-zinc-400 focus-visible:ring-2 focus-visible:ring-ring"
+              />
+            </form>
+
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <button type="button" className="rounded-lg p-2.5 text-secondary-text transition-colors hover:bg-secondary-background hover:text-foreground" aria-label="Notifications">
+                  <Bell className="h-[17px] w-[17px]" />
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-[270px] p-3">
+                <p className="text-[11px] font-semibold text-foreground">Notifications</p>
+                <p className="mt-2 text-[10px] leading-5 text-secondary-text">
+                  In-app notifications are not available yet. Check your project list for current generation and project statuses.
+                </p>
+              </DropdownMenuContent>
+            </DropdownMenu>
+
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <button type="button" className="rounded-lg p-2.5 text-secondary-text transition-colors hover:bg-secondary-background hover:text-foreground" aria-label="Help and resources">
+                  <CircleHelp className="h-[17px] w-[17px]" />
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-52">
+                <DropdownMenuLabel className="text-[10px] uppercase tracking-wider text-secondary-text">Help & resources</DropdownMenuLabel>
+                <DropdownMenuItem onSelect={() => router.push("/projects/new")}>Create a website</DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => router.push("/settings")}>Account settings</DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => router.push("/#faq")}>Product FAQ</DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+
             <button
               type="button"
               onClick={toggleTheme}
