@@ -321,7 +321,7 @@ export function PublicFooter() {
         </div>
         {[
           { title: "Product", links: [["Product overview", "/product"], ["Features", "/features"], ["Showcase", "/showcase"], ["Pricing", "/pricing"]] },
-          { title: "Explore", links: [["How it works", "/how-it-works"], ["Resources", "/resources"], ["FAQs", "/resources"]] },
+          { title: "Explore", links: [["How it works", "/how-it-works"], ["Resources", "/resources"], ["FAQs", "/resources#faq"]] },
           { title: "Account", links: [["Sign in", "/login"], ["Create account", "/register"]] },
         ].map((column) => (
           <div key={column.title}>
