@@ -40,7 +40,7 @@ export const metadata: Metadata = {
     siteName: "UI Studio",
     title: "UI Studio - AI-Powered Website Builder",
     description:
-      "Create stunning websites with AI-powered generation and visual editing",
+      "Manage website projects and generate schema-validated design data with AI. Visual editing and export are planned.",
     images: [
       {
         url: "/og-image.png",
@@ -54,7 +54,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "UI Studio - AI-Powered Website Builder",
     description:
-      "Create stunning websites with AI-powered generation and visual editing",
+      "Manage website projects and generate schema-validated design data with AI. Visual editing and export are planned.",
     images: ["/og-image.png"],
   },
 };

@@ -1,0 +1,15 @@
+{
+  "headers": {
+    "x-nextjs-stale-time": "300",
+    "x-nextjs-prerender": "1",
+    "x-next-cache-tags": "_N_T_/layout,_N_T_/(marketing)/layout,_N_T_/(marketing)/resources/layout,_N_T_/(marketing)/resources/page,_N_T_/resources"
+  },
+  "routeCache": {
+    "key": "/route-cache/APP_PAGE/fe081b52016676ae34ddb69c3d430bb054fea814ae0553fcc8398c52678a2662/$/resources",
+    "owner": {
+      "kind": "APP_PAGE",
+      "sourceRoute": "/(marketing)/resources/page"
+    },
+    "isFallback": false
+  }
+}

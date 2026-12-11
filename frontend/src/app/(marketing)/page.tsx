@@ -6,19 +6,11 @@ import {
   FileStack,
   Sparkles,
 } from "lucide-react";
-import { PublicNavbar } from "@/components/marketing/public-navbar";
 import { ProductShowcase } from "@/components/marketing/product-showcase";
 import { FAQSection } from "@/components/marketing/faq-section";
 import {
-  CodeExportSection,
-  CreationModesSection,
-  DesignSystemSection,
   FeaturesSection,
   FinalCTA,
-  HowItWorksSection,
-  PublicFooter,
-  ResponsiveShowcase,
-  RoadmapAndPricing,
   TrustBar,
 } from "@/components/marketing/marketing-sections";
 
@@ -82,7 +74,6 @@ function HeroArtwork() {
 export default function HomePage() {
   return (
     <main className="min-h-screen overflow-hidden bg-background text-foreground">
-      <PublicNavbar />
       <section className="relative mx-auto grid max-w-[1320px] items-center gap-12 px-5 pb-20 pt-16 sm:px-8 sm:pb-28 sm:pt-24 lg:grid-cols-[1.05fr_.95fr] lg:gap-16 lg:pt-28">
         <div className="relative z-10 animate-in">
           <p className="inline-flex items-center gap-2 rounded-full border border-border bg-white px-3 py-1.5 text-[10px] font-medium tracking-wide text-secondary-text">
@@ -90,19 +81,19 @@ export default function HomePage() {
             A considered way to start building
           </p>
           <h1 className="mt-7 max-w-[680px] text-[clamp(3rem,7vw,6.1rem)] font-medium leading-[.99] tracking-[-.075em]">
-            Make the first draft feel like{" "}
-            <span className="font-serif italic font-normal">your own.</span>
+            Transform your ideas into{" "}
+            <span className="font-serif italic font-normal">beautiful websites</span>
           </h1>
           <p className="mt-6 max-w-[540px] text-[14px] leading-7 text-secondary-text sm:text-[15px]">
-            Turn a thoughtful brief into a structured website design. UI Studio brings AI-assisted generation and project work together in one quiet, focused workspace.
+            Turn a clear creative brief into a validated website design foundation. Shape the direction, generate structured design data, and keep each project organized in one workspace.
           </p>
           <div className="mt-8 flex flex-wrap items-center gap-3">
             <Link href="/register" className="inline-flex h-11 items-center gap-2 rounded-lg bg-primary px-5 text-[12px] font-medium text-primary-foreground transition-all hover:-translate-y-0.5 hover:bg-primary-hover">
-              Create your workspace <ArrowRight className="h-4 w-4" />
+              Start Building <ArrowRight className="h-4 w-4" />
             </Link>
-            <a href="#approach" className="inline-flex h-11 items-center gap-2 rounded-lg border border-border bg-white px-4 text-[12px] font-medium transition-colors hover:bg-secondary-background">
-              Explore the approach <ArrowDown className="h-3.5 w-3.5" />
-            </a>
+            <Link href="/product" className="inline-flex h-11 items-center gap-2 rounded-lg border border-border bg-white px-4 text-[12px] font-medium transition-colors hover:bg-secondary-background">
+              Explore the product <ArrowDown className="h-3.5 w-3.5" />
+            </Link>
           </div>
           <div className="mt-8 flex flex-wrap gap-x-5 gap-y-2 text-[10px] text-secondary-text">
             <span className="inline-flex items-center gap-1.5"><Check className="h-3.5 w-3.5 text-foreground" /> Your brief stays yours</span>
@@ -136,16 +127,28 @@ export default function HomePage() {
       </section>
 
       <FeaturesSection />
-      <HowItWorksSection />
-      <CreationModesSection />
+      <section className="border-y border-border bg-[#F6F6F5] px-5 py-14 sm:px-8 sm:py-20">
+        <div className="mx-auto grid max-w-[1320px] gap-8 lg:grid-cols-[.8fr_1.2fr] lg:items-center">
+          <div>
+            <p className="text-[10px] font-semibold uppercase tracking-[.18em] text-secondary-text">A clear workflow</p>
+            <h2 className="mt-4 text-3xl font-medium leading-tight tracking-[-.05em] sm:text-[42px]">A brief becomes a first design, one clear step at a time.</h2>
+            <p className="mt-4 max-w-md text-[12px] leading-6 text-secondary-text">Generation runs synchronously through your configured AI provider. Output is checked against the shared Design schema before being saved.</p>
+            <Link href="/how-it-works" className="mt-5 inline-flex items-center gap-2 text-[11px] font-medium hover:underline">See how it works <ArrowRight className="h-3.5 w-3.5" /></Link>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-3">
+            {[["01", "Write a brief", "Describe your audience and direction."], ["02", "Generate", "Request structured design data."], ["03", "Keep it organized", "Return to the project workspace."]].map(([number, title, copy]) => (
+              <article key={number} className="rounded-xl border border-border bg-white p-4 sm:p-5">
+                <span className="font-mono text-[10px] text-secondary-text">{number}</span>
+                <h3 className="mt-7 text-[13px] font-semibold">{title}</h3>
+                <p className="mt-2 text-[10px] leading-5 text-secondary-text">{copy}</p>
+              </article>
+            ))}
+          </div>
+        </div>
+      </section>
       <ProductShowcase />
-      <ResponsiveShowcase />
-      <DesignSystemSection />
-      <CodeExportSection />
-      <RoadmapAndPricing />
       <FAQSection />
       <FinalCTA />
-      <PublicFooter />
     </main>
   );
 }

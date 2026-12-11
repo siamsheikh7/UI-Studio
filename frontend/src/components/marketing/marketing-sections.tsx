@@ -320,15 +320,15 @@ export function PublicFooter() {
           <p className="mt-3 max-w-xs text-[10px] leading-5 text-secondary-text">A focused workspace for turning clear website briefs into structured AI-assisted designs.</p>
         </div>
         {[
-          { title: "Product", links: [["Features", "#features"], ["Showcase", "#showcase"], ["Pricing", "#pricing"], ["Roadmap", "#roadmap"]] },
-          { title: "Explore", links: [["How it works", "#approach"], ["Design system", "#design-system"], ["FAQ", "#faq"]] },
+          { title: "Product", links: [["Product overview", "/product"], ["Features", "/features"], ["Showcase", "/showcase"], ["Pricing", "/pricing"]] },
+          { title: "Explore", links: [["How it works", "/how-it-works"], ["Resources", "/resources"], ["FAQs", "/resources"]] },
           { title: "Account", links: [["Sign in", "/login"], ["Create account", "/register"]] },
         ].map((column) => (
           <div key={column.title}>
             <h3 className="text-[10px] font-semibold">{column.title}</h3>
             <ul className="mt-3 space-y-2.5">
               {column.links.map(([label, href]) => (
-                <li key={label}><a href={href} className="text-[10px] text-secondary-text transition-colors hover:text-foreground">{label}</a></li>
+                <li key={label}><Link href={href} className="text-[10px] text-secondary-text transition-colors hover:text-foreground">{label}</Link></li>
               ))}
             </ul>
           </div>
