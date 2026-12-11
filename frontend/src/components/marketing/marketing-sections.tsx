@@ -18,7 +18,7 @@ import {
 const featureItems = [
   { title: "AI website generation", copy: "Turn a detailed brief into structured design data through a configured cloud provider.", state: "Available", icon: Sparkles, dark: true },
   { title: "Project workspace", copy: "Create, search, update, and manage private website projects with clear status.", state: "Available", icon: FileStack, dark: false },
-  { title: "Visual website editor", copy: "Select and change DOM elements with direct layout and style controls.", state: "In development", icon: PanelsTopLeft, dark: false },
+  { title: "Visual website editor", copy: "Select and change DOM elements with direct layout and style controls.", state: "Planned", icon: PanelsTopLeft, dark: false },
   { title: "Hybrid AI editing", copy: "Ask AI to refine one selected section while preserving the surrounding design.", state: "Planned", icon: Compass, dark: false },
   { title: "Responsive design tools", copy: "Inspect and refine layouts for desktop, tablet, and mobile breakpoints.", state: "Planned", icon: Monitor, dark: false },
   { title: "Shared design system", copy: "A common schema keeps generated design output structured and validated.", state: "Foundation available", icon: Palette, dark: false },
@@ -29,13 +29,13 @@ const featureItems = [
 const workflow = [
   { number: "01", name: "Describe your idea", text: "Write a project brief, audience, website type, and visual direction.", state: "Available" },
   { number: "02", name: "Generate a first design", text: "A configured provider returns structured data; the backend validates it before saving.", state: "Available" },
-  { number: "03", name: "Customize your website", text: "A DOM-based visual editor and section-level AI refinement are planned.", state: "In development" },
+  { number: "03", name: "Customize your website", text: "A DOM-based visual editor and section-level AI refinement are planned.", state: "Planned" },
   { number: "04", name: "Export your project", text: "Independent Next.js export is planned, but is not available yet.", state: "Planned" },
 ];
 
 const modes = [
   { title: "AI mode", status: "Available", icon: Sparkles, description: "Create a project brief and request a validated first design from your configured AI provider.", fill: "bg-[#09090B] text-white", chip: "bg-white/10 text-white/75" },
-  { title: "Manual mode", status: "In development", icon: PanelsTopLeft, description: "The project foundation is ready for a future DOM-based editor; direct visual editing is not live yet.", fill: "bg-white text-foreground", chip: "bg-zinc-100 text-zinc-600" },
+  { title: "Manual mode", status: "Planned", icon: PanelsTopLeft, description: "The project foundation is ready for a future DOM-based editor; direct visual editing is not live yet.", fill: "bg-white text-foreground", chip: "bg-zinc-100 text-zinc-600" },
   { title: "Hybrid mode", status: "Planned", icon: Users, description: "Section-level AI changes that preserve unrelated parts of a design are a future capability.", fill: "bg-[#F4F4F5] text-foreground", chip: "bg-white text-zinc-600" },
 ];
 
@@ -274,9 +274,9 @@ export function RoadmapAndPricing() {
           <div className="mt-6 space-y-3">
             {[
               ["Live", "Project management, account settings, and synchronous AI design generation."],
-              ["In progress", "The DOM-based visual editor and responsive preview controls."],
+              ["Planned", "The DOM-based visual editor and responsive preview controls."],
               ["Planned", "Section-level hybrid editing and standalone Next.js export."],
-            ].map(([label, text]) => <div key={label} className="flex gap-3 rounded-lg border border-border bg-white p-3.5"><span className={`mt-0.5 h-2 w-2 shrink-0 rounded-full ${label === "Live" ? "bg-zinc-900" : "border border-zinc-400"}`} /><p className="text-[10px] leading-5"><strong className="mr-2">{label}</strong><span className="text-secondary-text">{text}</span></p></div>)}
+            ].map(([label, text]) => <div key={text} className="flex gap-3 rounded-lg border border-border bg-white p-3.5"><span className={`mt-0.5 h-2 w-2 shrink-0 rounded-full ${label === "Live" ? "bg-zinc-900" : "border border-zinc-400"}`} /><p className="text-[10px] leading-5"><strong className="mr-2">{label}</strong><span className="text-secondary-text">{text}</span></p></div>)}
           </div>
         </div>
         <div id="pricing" className="rounded-xl border border-border bg-white p-5 sm:p-7">

@@ -16,12 +16,12 @@ const menuContent: Record<MenuName, { label: string; href: string; detail: strin
   features: [
     { label: "Generation foundation", href: "#features", detail: "Available now" },
     { label: "Design system", href: "#design-system", detail: "Structured design data" },
-    { label: "Visual editor", href: "#roadmap", detail: "In development" },
+    { label: "Visual editor", href: "#roadmap", detail: "Planned" },
   ],
   resources: [
     { label: "How it works", href: "#approach", detail: "A short product tour" },
     { label: "Frequently asked questions", href: "#faq", detail: "Current capabilities" },
-    { label: "Account settings", href: "/settings", detail: "For signed-in users" },
+    { label: "Create a workspace", href: "/register", detail: "Start a new project" },
   ],
 };
 

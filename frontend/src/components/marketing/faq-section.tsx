@@ -37,7 +37,7 @@ export function FAQSection() {
       <div className="max-w-2xl">
         <p className="text-[10px] font-semibold uppercase tracking-[.18em] text-secondary-text">Frequently asked questions</p>
         <h2 className="mt-4 text-3xl font-medium leading-tight tracking-[-.05em] sm:text-[42px]">Know what’s here today.</h2>
-        <p className="mt-4 text-[13px] leading-6 text-secondary-text">Straight answers about the current product foundation and what is still in progress.</p>
+        <p className="mt-4 text-[13px] leading-6 text-secondary-text">Straight answers about the current product foundation and what is planned next.</p>
       </div>
       <div className="mt-9 divide-y divide-border border-y border-border">
         {questions.map(({ question, answer }) => (

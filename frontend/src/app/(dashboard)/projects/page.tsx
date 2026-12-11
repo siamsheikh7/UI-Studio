@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
@@ -11,6 +11,8 @@ import {
   FolderKanban,
   Grid2X2,
   List,
+  MoreHorizontal,
+  Pencil,
   Plus,
   Search,
   Trash2,
@@ -21,9 +23,22 @@ import { formatDate } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { SkeletonCard } from "@/components/ui/skeleton";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import * as Dialog from "@radix-ui/react-dialog";
 
 type Status = "draft" | "generating" | "ready" | "failed";
 type SortBy = "createdAt" | "updatedAt";
+const projectViewStorageKey = "ui-studio-project-view";
+
+function isProjectViewStatus(value: unknown): value is "all" | Status {
+  return typeof value === "string" && ["all", "draft", "generating", "ready", "failed"].some((status) => status === value);
+}
 
 interface Project {
   id: string;
@@ -63,6 +78,48 @@ export default function ProjectsPage() {
   const [sortBy, setSortBy] = useState<SortBy>("updatedAt");
   const [layout, setLayout] = useState<"grid" | "list">("grid");
   const [removingId, setRemovingId] = useState<string | null>(null);
+  const [viewRestored, setViewRestored] = useState(false);
+  const [renameTarget, setRenameTarget] = useState<Project | null>(null);
+  const [renameValue, setRenameValue] = useState("");
+  const [renameError, setRenameError] = useState("");
+  const [renaming, setRenaming] = useState(false);
+
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem(projectViewStorageKey);
+      if (saved) {
+        const parsed: unknown = JSON.parse(saved);
+        if (typeof parsed === "object" && parsed !== null) {
+          if ("search" in parsed && typeof parsed.search === "string") setSearch(parsed.search);
+          if ("status" in parsed && isProjectViewStatus(parsed.status)) {
+            setStatus(parsed.status);
+          }
+          if ("sortBy" in parsed && (parsed.sortBy === "createdAt" || parsed.sortBy === "updatedAt")) {
+            setSortBy(parsed.sortBy);
+          }
+          if ("layout" in parsed && (parsed.layout === "grid" || parsed.layout === "list")) {
+            setLayout(parsed.layout);
+          }
+        }
+      }
+
+      const urlSearch = new URLSearchParams(window.location.search).get("search");
+      if (urlSearch) setSearch(urlSearch);
+    } catch {
+      setError("Saved project view preferences could not be restored.");
+    } finally {
+      setViewRestored(true);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!viewRestored) return;
+    try {
+      window.localStorage.setItem(projectViewStorageKey, JSON.stringify({ search, status, sortBy, layout }));
+    } catch {
+      setError("Project view preferences could not be saved in this browser.");
+    }
+  }, [layout, search, sortBy, status, viewRestored]);
 
   const loadProjects = useCallback(async () => {
     setLoading(true);
@@ -93,9 +150,10 @@ export default function ProjectsPage() {
   }, [router, search, sortBy, status]);
 
   useEffect(() => {
+    if (!viewRestored) return;
     const timer = window.setTimeout(() => void loadProjects(), search ? 250 : 0);
     return () => window.clearTimeout(timer);
-  }, [loadProjects, search]);
+  }, [loadProjects, search, viewRestored]);
 
   const deleteProject = async (project: Project) => {
     if (!window.confirm(`Move “${project.name}” to trash?`)) return;
@@ -110,6 +168,33 @@ export default function ProjectsPage() {
       setError(cause instanceof Error ? cause.message : "Could not delete the project.");
     } finally {
       setRemovingId(null);
+    }
+  };
+
+  const renameProject = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!renameTarget) return;
+    const name = renameValue.trim();
+    if (name.length < 2 || name.length > 120) {
+      setRenameError("Use a project name between 2 and 120 characters.");
+      return;
+    }
+
+    setRenaming(true);
+    setRenameError("");
+    try {
+      const response = await apiFetch(`/api/projects/${encodeURIComponent(renameTarget.id)}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name }),
+      });
+      if (!response.ok) throw new Error(await readApiError(response));
+      setProjects((current) => current.map((project) => project.id === renameTarget.id ? { ...project, name } : project));
+      setRenameTarget(null);
+    } catch (cause) {
+      setRenameError(cause instanceof Error ? cause.message : "Could not rename this project.");
+    } finally {
+      setRenaming(false);
     }
   };
 
@@ -136,6 +221,7 @@ export default function ProjectsPage() {
           <Input
             aria-label="Search projects"
             placeholder="Search project names"
+            maxLength={100}
             value={search}
             onChange={(event) => setSearch(event.target.value)}
             className="h-9 border-transparent bg-secondary-background pl-9 text-xs focus-visible:border-border"
@@ -258,15 +344,29 @@ export default function ProjectsPage() {
                 <Link href={`/projects/${encodeURIComponent(project.id)}`} className="inline-flex items-center gap-1 text-[11px] font-medium text-secondary-text hover:text-foreground">
                   Open <ArrowUpRight className="h-3.5 w-3.5" />
                 </Link>
-                <button
-                  type="button"
-                  aria-label={`Delete ${project.name}`}
-                  disabled={removingId === project.id}
-                  onClick={() => void deleteProject(project)}
-                  className="rounded-md p-1.5 text-secondary-text transition-colors hover:bg-red-50 hover:text-red-600 disabled:opacity-50"
-                >
-                  <Trash2 className="h-3.5 w-3.5" />
-                </button>
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <button type="button" aria-label={`More actions for ${project.name}`} className="rounded-md p-1.5 text-secondary-text transition-colors hover:bg-secondary-background hover:text-foreground">
+                      <MoreHorizontal className="h-4 w-4" />
+                    </button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end">
+                    <DropdownMenuItem onSelect={() => {
+                      setRenameTarget(project);
+                      setRenameValue(project.name);
+                      setRenameError("");
+                    }}>
+                      <Pencil className="mr-2 h-3.5 w-3.5" /> Rename project
+                    </DropdownMenuItem>
+                    <DropdownMenuItem disabled className="text-secondary-text">
+                      Favorites · coming later
+                    </DropdownMenuItem>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem disabled={removingId === project.id} onSelect={() => void deleteProject(project)} className="text-red-600 focus:text-red-600">
+                      <Trash2 className="mr-2 h-3.5 w-3.5" /> {removingId === project.id ? "Removing…" : "Move to trash"}
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
               </div>
             </motion.article>
           ))}
@@ -277,6 +377,31 @@ export default function ProjectsPage() {
           Showing {projects.length} project{projects.length === 1 ? "" : "s"}
         </p>
       )}
+
+      <Dialog.Root open={Boolean(renameTarget)} onOpenChange={(open) => {
+        if (!open && !renaming) setRenameTarget(null);
+      }}>
+        <Dialog.Portal>
+          <Dialog.Overlay className="fixed inset-0 z-[60] bg-black/35 backdrop-blur-[2px]" />
+          <Dialog.Content className="fixed left-1/2 top-1/2 z-[61] w-[calc(100%-32px)] max-w-[420px] -translate-x-1/2 -translate-y-1/2 rounded-2xl border border-border bg-surface-elevated p-5 shadow-2xl sm:p-6">
+            <Dialog.Title className="text-[16px] font-semibold tracking-tight">Rename project</Dialog.Title>
+            <Dialog.Description className="mt-1 text-[11px] leading-5 text-secondary-text">Choose a clear name for this project. The change is saved to your workspace.</Dialog.Description>
+            <form onSubmit={(event) => void renameProject(event)} className="mt-5 space-y-4">
+              <div className="space-y-2">
+                <label htmlFor="rename-project" className="text-[11px] font-medium">Project name</label>
+                <Input id="rename-project" autoFocus maxLength={120} value={renameValue} onChange={(event) => setRenameValue(event.target.value)} />
+                {renameError && <p role="alert" className="text-[10px] text-red-600">{renameError}</p>}
+              </div>
+              <div className="flex justify-end gap-2">
+                <Dialog.Close asChild>
+                  <Button type="button" variant="outline" disabled={renaming}>Cancel</Button>
+                </Dialog.Close>
+                <Button type="submit" loading={renaming} disabled={renaming}>Save name</Button>
+              </div>
+            </form>
+          </Dialog.Content>
+        </Dialog.Portal>
+      </Dialog.Root>
     </div>
   );
 }

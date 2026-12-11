@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
@@ -17,10 +17,10 @@ import {
   TriangleAlert,
 } from "lucide-react";
 import { apiFetch, readApiError } from "@/lib/api";
+import { saveProjectBriefPrefill } from "@/lib/project-draft";
 import { formatDate } from "@/lib/utils";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Input, Textarea } from "@/components/ui/input";
 import { SkeletonCard } from "@/components/ui/skeleton";
 
 type ProjectStatus = "draft" | "generating" | "ready" | "failed";
@@ -37,6 +37,31 @@ interface Project {
 
 interface User {
   name: string;
+}
+
+interface DashboardStats {
+  total: number;
+  ready: number;
+  draft: number;
+  generating: number;
+  failed: number;
+}
+
+function readProjectTotal(value: unknown): number {
+  if (
+    typeof value !== "object" ||
+    value === null ||
+    !("pagination" in value) ||
+    typeof value.pagination !== "object" ||
+    value.pagination === null ||
+    !("total" in value.pagination) ||
+    typeof value.pagination.total !== "number" ||
+    !Number.isSafeInteger(value.pagination.total) ||
+    value.pagination.total < 0
+  ) {
+    throw new Error("Project totals could not be read.");
+  }
+  return value.pagination.total;
 }
 
 const statusStyles: Record<ProjectStatus, { label: string; tone: string }> = {
@@ -60,8 +85,11 @@ function isProject(value: unknown): value is Project {
 export default function DashboardPage() {
   const router = useRouter();
   const [projects, setProjects] = useState<Project[]>([]);
+  const [stats, setStats] = useState<DashboardStats | null>(null);
   const [user, setUser] = useState<User | null>(null);
   const [query, setQuery] = useState("");
+  const [quickPrompt, setQuickPrompt] = useState("");
+  const quickPromptRef = useRef<HTMLTextAreaElement>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [deletingId, setDeletingId] = useState<string | null>(null);
@@ -73,25 +101,41 @@ export default function DashboardPage() {
       setLoading(true);
       setError("");
       try {
-        const [projectResponse, userResponse] = await Promise.all([
+        const [projectResponse, userResponse, readyResponse, draftResponse, generatingResponse, failedStatusResponse] = await Promise.all([
           apiFetch("/api/projects?limit=100&sortBy=updatedAt&sortOrder=desc"),
           apiFetch("/api/auth/me"),
+          apiFetch("/api/projects?limit=1&status=ready"),
+          apiFetch("/api/projects?limit=1&status=draft"),
+          apiFetch("/api/projects?limit=1&status=generating"),
+          apiFetch("/api/projects?limit=1&status=failed"),
         ]);
-        if (projectResponse.status === 401 || userResponse.status === 401) {
+        if ([projectResponse, userResponse, readyResponse, draftResponse, generatingResponse, failedStatusResponse].some((response) => response.status === 401)) {
           router.replace("/login");
           return;
         }
-        if (!projectResponse.ok) throw new Error(await readApiError(projectResponse));
-        if (!userResponse.ok) throw new Error(await readApiError(userResponse));
-        const [projectPayload, userPayload] = await Promise.all([
+        const responses = [projectResponse, userResponse, readyResponse, draftResponse, generatingResponse, failedStatusResponse];
+        const failedResponse = responses.find((response) => !response.ok);
+        if (failedResponse) throw new Error(await readApiError(failedResponse));
+        const [projectPayload, userPayload, readyPayload, draftPayload, generatingPayload, failedPayload] = await Promise.all([
           projectResponse.json(),
           userResponse.json(),
+          readyResponse.json(),
+          draftResponse.json(),
+          generatingResponse.json(),
+          failedStatusResponse.json(),
         ]);
         if (!active) return;
         const records = Array.isArray(projectPayload?.data)
           ? projectPayload.data.filter(isProject)
           : [];
         setProjects(records);
+        setStats({
+          total: readProjectTotal(projectPayload),
+          ready: readProjectTotal(readyPayload),
+          draft: readProjectTotal(draftPayload),
+          generating: readProjectTotal(generatingPayload),
+          failed: readProjectTotal(failedPayload),
+        });
         setUser(userPayload?.data?.user ?? null);
       } catch (cause) {
         if (active) {
@@ -126,11 +170,33 @@ export default function DashboardPage() {
       });
       if (!response.ok) throw new Error(await readApiError(response));
       setProjects((current) => current.filter((item) => item.id !== project.id));
+      setStats((current) =>
+        current
+          ? {
+              ...current,
+              total: Math.max(0, current.total - 1),
+              [project.status]: Math.max(0, current[project.status] - 1),
+            }
+          : current
+      );
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Could not delete the project.");
     } finally {
       setDeletingId(null);
     }
+  };
+
+  const continueFromPrompt = () => {
+    const brief = quickPromptRef.current?.value.trim() ?? quickPrompt.trim();
+    if (brief) {
+      try {
+        saveProjectBriefPrefill(brief);
+      } catch {
+        setError("Your browser could not save this brief for the next step. Please try again.");
+        return;
+      }
+    }
+    router.push("/projects/new");
   };
 
   const firstName = user?.name?.trim().split(/\s+/)[0] ?? "there";
@@ -162,6 +228,27 @@ export default function DashboardPage() {
           Create a website
         </Link>
       </motion.section>
+
+      <section aria-label="Project overview" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+        {[
+          { label: "All projects", value: stats?.total, icon: FolderKanban, note: "In your workspace" },
+          { label: "Ready designs", value: stats?.ready, icon: Check, note: "Successfully generated" },
+          { label: "Drafts", value: stats?.draft, icon: FileStack, note: "Saved for later" },
+          { label: "Generating", value: stats?.generating, icon: Clock3, note: "Current project status" },
+          { label: "Needs attention", value: stats?.failed, icon: TriangleAlert, note: "Generation failed" },
+        ].map(({ label, value, icon: Icon, note }) => (
+          <div key={label} className="rounded-xl border border-border bg-surface-elevated p-4 sm:p-5">
+            <div className="flex items-center justify-between">
+              <span className="text-[11px] font-medium text-secondary-text">{label}</span>
+              <Icon className="h-4 w-4 text-secondary-text" />
+            </div>
+            <p className="mt-4 text-[26px] font-semibold leading-none tracking-[-.05em] tabular-nums">
+              {loading ? <span className="inline-block h-7 w-10 animate-pulse rounded bg-secondary-background" aria-label="Loading" /> : value ?? "—"}
+            </p>
+            <p className="mt-2 text-[10px] text-secondary-text">{note}</p>
+          </div>
+        ))}
+      </section>
 
       <motion.section
         initial={{ opacity: 0, y: 14 }}
@@ -205,6 +292,28 @@ export default function DashboardPage() {
           <span className="inline-flex items-center gap-2"><Check className="h-3.5 w-3.5" /> Start from your own brief</span>
         </div>
       </motion.section>
+
+      <section className="grid gap-5 rounded-2xl border border-border bg-surface-elevated p-5 sm:p-7 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
+        <div className="max-w-2xl">
+          <p className="text-[10px] font-semibold uppercase tracking-[.15em] text-secondary-text">Quick start</p>
+          <h2 className="mt-2 text-[17px] font-semibold tracking-tight">What would you like to make?</h2>
+          <p className="mt-1 text-[11px] leading-5 text-secondary-text">Start with a sentence. We’ll carry it into the project brief so you can add details before generating.</p>
+          <Textarea
+            ref={quickPromptRef}
+            aria-label="Quick website idea"
+            value={quickPrompt}
+            onChange={(event) => setQuickPrompt(event.target.value)}
+            maxLength={1000}
+            rows={3}
+            placeholder="A calm portfolio for an independent ceramic artist…"
+            className="mt-4 resize-y bg-background text-[12px] leading-5"
+          />
+          <span className="mt-1 block text-right text-[9px] tabular-nums text-secondary-text">{quickPrompt.length}/1,000</span>
+        </div>
+        <Button type="button" onClick={continueFromPrompt} className="h-10 w-full gap-2 lg:w-auto">
+          Continue to project brief <ArrowRight className="h-4 w-4" />
+        </Button>
+      </section>
 
       <section aria-labelledby="recent-projects">
         <div className="mb-5 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">

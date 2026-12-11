@@ -32,13 +32,13 @@ const modeCopy: Record<ShowcaseMode, { eyebrow: string; title: string; descripti
     state: "Generation foundation",
   },
   edit: {
-    eyebrow: "In development",
+    eyebrow: "Planned",
     title: "A visual editor is on the roadmap.",
     description: "The current foundation stores a validated design. Direct, DOM-based editing controls are not yet available.",
     state: "Editor preview",
   },
   responsive: {
-    eyebrow: "In development",
+    eyebrow: "Planned",
     title: "Responsive controls are planned.",
     description: "The creation brief can include responsive requirements. Device-specific visual editing and previews are not yet available.",
     state: "Responsive concept",

@@ -9,7 +9,8 @@ export interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> 
 
 const Input = React.forwardRef<HTMLInputElement, InputProps>(
   ({ className, type, error, label, hint, id, ...props }, ref) => {
-    const inputId = id || `input-${Math.random().toString(36).substring(2, 9)}`;
+    const generatedId = React.useId();
+    const inputId = id ?? `input-${generatedId}`;
     return (
       <div className="w-full">
         {label && (
@@ -60,7 +61,8 @@ export interface TextareaProps extends React.TextareaHTMLAttributes<HTMLTextArea
 
 export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
   ({ className, error, label, hint, id, ...props }, ref) => {
-    const textareaId = id || `textarea-${Math.random().toString(36).substring(2, 9)}`;
+    const generatedId = React.useId();
+    const textareaId = id ?? `textarea-${generatedId}`;
     return (
       <div className="w-full">
         {label && (

@@ -197,6 +197,10 @@ export default function DashboardLayout({
             </button>
           </DropdownMenuTrigger>
           <DropdownMenuContent className="w-60" align="end">
+            <DropdownMenuItem onSelect={() => router.push("/#faq")}>
+              <CircleHelp className="mr-2 h-4 w-4" />
+              Help & FAQ
+            </DropdownMenuItem>
             <DropdownMenuItem onSelect={() => router.push("/settings")}>
               <Settings className="mr-2 h-4 w-4" />
               Account settings
@@ -267,7 +271,7 @@ export default function DashboardLayout({
           <div className="flex items-center gap-2">
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <button type="button" className="hidden h-9 items-center gap-2 rounded-lg border border-border px-3 text-[11px] font-medium transition-colors hover:bg-secondary-background sm:inline-flex">
+                <button type="button" className="hidden h-9 items-center gap-2 rounded-lg border border-border px-3 text-[11px] font-medium transition-colors hover:bg-secondary-background xl:inline-flex">
                   <span className="grid h-5 w-5 place-items-center rounded bg-primary text-[9px] text-primary-foreground">P</span>
                   Personal workspace <ChevronDown className="h-3.5 w-3.5 text-secondary-text" />
                 </button>
@@ -297,6 +301,7 @@ export default function DashboardLayout({
                 type="search"
                 placeholder="Search projects…"
                 aria-label="Search projects"
+                maxLength={100}
                 className="h-9 w-full rounded-lg border border-border bg-surface-elevated pl-9 pr-3 text-[11px] outline-none transition-colors placeholder:text-secondary-text/70 focus-visible:border-zinc-400 focus-visible:ring-2 focus-visible:ring-ring"
               />
             </form>
@@ -317,7 +322,7 @@ export default function DashboardLayout({
 
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <button type="button" className="rounded-lg p-2.5 text-secondary-text transition-colors hover:bg-secondary-background hover:text-foreground" aria-label="Help and resources">
+                <button type="button" className="hidden rounded-lg p-2.5 text-secondary-text transition-colors hover:bg-secondary-background hover:text-foreground sm:inline-flex" aria-label="Help and resources">
                   <CircleHelp className="h-[17px] w-[17px]" />
                 </button>
               </DropdownMenuTrigger>
