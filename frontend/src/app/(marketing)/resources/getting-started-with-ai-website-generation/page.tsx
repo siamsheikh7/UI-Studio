@@ -33,16 +33,16 @@ export default function GettingStartedGuidePage() {
         <div className="mt-8"><MarketingArtwork variant="workflow" /></div>
 
         <div className="mt-9 rounded-2xl border border-zinc-200 bg-[#F6F6F5] p-5 sm:p-7">
-          <h2 className="text-[12px] font-semibold">Before you begin</h2>
+          <h2 className="text-[16px] font-semibold">Before you begin</h2>
           <ul className="mt-4 space-y-3">
-            {preparation.map(([title, text]) => <li key={title} className="flex gap-3"><Check className="mt-0.5 h-4 w-4 shrink-0" /><span><strong className="block text-[10px]">{title}</strong><span className="mt-1 block text-[9px] leading-5 text-secondary-text">{text}</span></span></li>)}
+            {preparation.map(([title, text]) => <li key={title} className="flex gap-3"><Check className="mt-0.5 h-4 w-4 shrink-0" /><span><strong className="block text-[13px]">{title}</strong><span className="mt-1 block text-[13px] leading-6 text-secondary-text">{text}</span></span></li>)}
           </ul>
         </div>
 
         <div className="prose-copy mt-10 space-y-7">
-          <section><h2 className="text-xl font-medium tracking-tight">What happens when you generate</h2><p className="mt-3 text-[11px] leading-6 text-secondary-text">UI Studio sends your project brief to the configured provider using the backend adapter. The provider response is normalized, checked against the shared Design schema, and saved only when it passes validation. A generation history record lets you review the request lifecycle.</p></section>
-          <section><h2 className="text-xl font-medium tracking-tight">Keep the brief specific and grounded</h2><p className="mt-3 text-[11px] leading-6 text-secondary-text">Describe what the website is for, who it serves, what visitors should do, and the tone or visual direction you prefer. Avoid relying on an AI response to infer business facts or provide final, publication-ready copy.</p></section>
-          <section><h2 className="text-xl font-medium tracking-tight">Know the current limits</h2><p className="mt-3 text-[11px] leading-6 text-secondary-text">The current output is structured design data; it is not a rendered interactive site. UI Studio does not currently crawl reference URLs, analyze uploaded screenshots, provide a DOM-based visual editor, or export an independent Next.js project.</p></section>
+          <section><h2 className="text-xl font-medium tracking-tight">What happens when you generate</h2><p className="mt-3 text-[15px] leading-7 text-secondary-text">UI Studio sends your project brief to the configured provider using the backend adapter. The provider response is normalized, checked against the shared Design schema, and saved only when it passes validation. A generation history record lets you review the request lifecycle.</p></section>
+          <section><h2 className="text-xl font-medium tracking-tight">Keep the brief specific and grounded</h2><p className="mt-3 text-[15px] leading-7 text-secondary-text">Describe what the website is for, who it serves, what visitors should do, and the tone or visual direction you prefer. Avoid relying on an AI response to infer business facts or provide final, publication-ready copy.</p></section>
+          <section><h2 className="text-xl font-medium tracking-tight">Know the current limits</h2><p className="mt-3 text-[15px] leading-7 text-secondary-text">The current output is structured design data; it is not a rendered interactive site. UI Studio does not currently crawl reference URLs, analyze uploaded screenshots, provide a DOM-based visual editor, or export an independent Next.js project.</p></section>
         </div>
 
         <aside className="mt-9 flex gap-3 rounded-xl border border-zinc-300 border-dashed bg-white p-4">

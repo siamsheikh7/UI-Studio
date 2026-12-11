@@ -7,7 +7,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { Eye, EyeOff, Loader2, Mail, Lock, User, AlertCircle, CheckCircle2 } from "lucide-react";
+import { Eye, EyeOff, Mail, Lock, User, AlertCircle, CheckCircle2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -125,13 +125,13 @@ export default function RegisterPage() {
   };
 
   return (
-    <div className="min-h-screen flex">
+    <div className="grid min-h-screen lg:grid-cols-[1.05fr_.95fr]">
       {/* Left Side - Brand */}
       <motion.div
         initial={{ opacity: 0, x: -50 }}
         animate={{ opacity: 1, x: 0 }}
         transition={{ duration: 0.6, ease: [0.34, 1.56, 0.64, 1] }}
-        className="hidden lg:flex lg:w-1/2 flex-col items-center justify-center p-12 lg:p-20 bg-background relative overflow-hidden"
+        className="dark relative hidden min-h-screen overflow-hidden bg-background lg:flex lg:flex-col lg:items-center lg:justify-center lg:p-12 xl:p-20"
       >
         <div className="absolute inset-0 bg-gradient-to-br from-secondary-background/50 to-transparent" />
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,_var(--tw-gradient-stops))] from-secondary-background/20 via-transparent to-transparent" />
@@ -185,7 +185,7 @@ export default function RegisterPage() {
                   transition={{ delay: 0.5 + index * 0.1, duration: 0.4 }}
                   className="flex items-center gap-3 text-body-md text-secondary-text"
                 >
-                  <item.icon className="w-5 h-5 text-success flex-shrink-0" strokeWidth={2.5} />
+                  <item.icon className="w-5 h-5 shrink-0 text-white/75" strokeWidth={2.5} />
                   <span>{item.text}</span>
                 </motion.div>
               ))}
@@ -199,10 +199,10 @@ export default function RegisterPage() {
         initial={{ opacity: 0, x: 50 }}
         animate={{ opacity: 1, x: 0 }}
         transition={{ duration: 0.6, ease: [0.34, 1.56, 0.64, 1] }}
-        className="flex w-full lg:w-1/2 items-center justify-center p-8 lg:p-12"
+        className="flex min-h-screen w-full items-center justify-center bg-[#F6F6F5] p-5 sm:p-8 lg:col-start-2 lg:p-12"
       >
         <div className="w-full max-w-md">
-          <div className="hidden lg:block mb-10">
+          <div className="mb-7 lg:hidden">
             <Link href="/" className="inline-flex items-center gap-2">
               <div className="w-10 h-10 rounded-xl bg-primary flex items-center justify-center">
                 <svg className="w-6 h-6 text-primary-foreground" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -213,7 +213,7 @@ export default function RegisterPage() {
             </Link>
           </div>
 
-          <Card className="surface-card-hover">
+          <Card className="rounded-2xl border-zinc-200 bg-white shadow-[0_24px_70px_rgba(9,9,11,.07)] transition-shadow hover:shadow-[0_28px_80px_rgba(9,9,11,.09)]">
             <CardHeader className="text-center pb-2">
               <CardTitle className="text-heading-lg">Create your account</CardTitle>
               <CardDescription className="text-body-md">
@@ -419,18 +419,10 @@ export default function RegisterPage() {
               </Link>
             </CardContent>
           </Card>
+          <p className="mt-5 px-2 text-center text-xs leading-5 text-secondary-text">
+            Your account is protected with secure, HttpOnly authentication cookies.
+          </p>
         </div>
-      </motion.div>
-
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.5, duration: 0.5 }}
-        className="fixed bottom-8 left-1/2 -translate-x-1/2 w-full max-w-md px-4 lg:hidden"
-      >
-        <p className="text-center text-body-xs text-secondary-text">
-          Your account is protected with secure, HttpOnly authentication cookies.
-        </p>
       </motion.div>
 
       <Toaster position="top-right" />

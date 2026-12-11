@@ -51,7 +51,7 @@ export function TrustBar() {
         ].map(([title, detail]) => (
           <div key={title} className="flex items-start gap-2.5 rounded-lg px-2 py-2">
             <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-foreground" />
-            <span><span className="block text-[10px] font-semibold">{title}</span><span className="mt-1 block text-[9px] text-secondary-text">{detail}</span></span>
+            <span><span className="block text-[12px] font-semibold">{title}</span><span className="mt-1 block text-[11px] leading-5 text-secondary-text">{detail}</span></span>
           </div>
         ))}
       </div>
@@ -67,7 +67,7 @@ export function FeaturesSection() {
           <p className="text-[10px] font-semibold uppercase tracking-[.18em] text-secondary-text">A product taking shape</p>
           <h2 className="mt-4 max-w-xl text-3xl font-medium leading-tight tracking-[-.05em] sm:text-[42px]">A stronger foundation for the whole creative process.</h2>
         </div>
-        <p className="max-w-xl text-[12px] leading-6 text-secondary-text lg:justify-self-end">The generation and project foundation is implemented. Editing, collaboration, and export are clearly identified as future work.</p>
+        <p className="max-w-xl text-[15px] leading-7 text-secondary-text lg:justify-self-end">The generation and project foundation is implemented. Editing, collaboration, and export are clearly identified as future work.</p>
       </div>
       <div className="mt-10 grid auto-rows-fr gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {featureItems.map(({ title, copy, state, icon: Icon, dark }, index) => (
@@ -79,7 +79,7 @@ export function FeaturesSection() {
                 <span className={`rounded-full border px-2.5 py-1 text-[8px] font-medium ${dark ? "border-white/15 bg-white/5 text-white/65" : "border-border bg-white text-secondary-text"}`}>{state}</span>
               </div>
               <h3 className={`mt-8 text-[14px] font-semibold tracking-tight sm:text-[16px] ${dark ? "max-w-xs" : ""}`}>{title}</h3>
-              <p className={`mt-2 text-[11px] leading-5 ${dark ? "max-w-sm text-white/60" : "text-secondary-text"}`}>{copy}</p>
+              <p className={`mt-2 text-[13px] leading-6 ${dark ? "max-w-sm text-white/60" : "text-secondary-text"}`}>{copy}</p>
               {dark && (
                 <div className="mt-8 rounded-xl border border-white/10 bg-white/[0.05] p-3.5">
                   <div className="flex items-center gap-2 text-[9px] text-white/55"><Sparkles className="h-3 w-3" /> Generation pipeline</div>
@@ -122,7 +122,7 @@ export function HowItWorksSection() {
                 <span className={`rounded-full px-2 py-1 text-[8px] font-medium ${index < 2 ? "bg-zinc-900 text-white" : "bg-secondary-background text-secondary-text"}`}>{step.state}</span>
               </div>
               <h3 className="mt-8 text-[14px] font-semibold">{step.name}</h3>
-              <p className="mt-2 text-[11px] leading-5 text-secondary-text">{step.text}</p>
+              <p className="mt-2 text-[13px] leading-6 text-secondary-text">{step.text}</p>
             </article>
           ))}
         </div>
@@ -139,7 +139,7 @@ export function CreationModesSection() {
           <p className="text-[10px] font-semibold uppercase tracking-[.18em] text-secondary-text">Ways to work</p>
           <h2 className="mt-4 text-3xl font-medium leading-tight tracking-[-.05em] sm:text-[42px]">Three modes. One design foundation.</h2>
         </div>
-        <p className="max-w-xl text-[12px] leading-6 text-secondary-text">AI generation is available now. Manual editing and hybrid AI refinement are future phases, built around the same project and design model.</p>
+        <p className="max-w-xl text-[15px] leading-7 text-secondary-text">AI generation is available now. Manual editing and hybrid AI refinement are future phases, built around the same project and design model.</p>
       </div>
       <div className="mt-9 grid gap-3 md:grid-cols-3">
         {modes.map(({ title, status, icon: Icon, description, fill, chip }) => (
@@ -149,7 +149,7 @@ export function CreationModesSection() {
               <span className={`rounded-full px-2.5 py-1 text-[8px] font-medium ${chip}`}>{status}</span>
             </div>
             <h3 className="mt-8 text-[15px] font-semibold">{title}</h3>
-            <p className={`mt-2 text-[11px] leading-5 ${title === "AI mode" ? "text-white/60" : "text-secondary-text"}`}>{description}</p>
+            <p className={`mt-2 text-[13px] leading-6 ${title === "AI mode" ? "text-white/60" : "text-secondary-text"}`}>{description}</p>
           </article>
         ))}
       </div>
@@ -164,7 +164,7 @@ export function ResponsiveShowcase() {
         <div>
           <span className="rounded-full border border-border px-2.5 py-1 text-[9px] font-medium text-secondary-text">Responsive preview · planned</span>
           <h2 className="mt-5 text-3xl font-medium leading-tight tracking-[-.05em] sm:text-[42px]">One idea, considered across every screen.</h2>
-          <p className="mt-4 max-w-md text-[12px] leading-6 text-secondary-text">Responsive requirements can be included in a generation brief today. Dedicated device previews and breakpoint editing are still in development.</p>
+          <p className="mt-4 max-w-md text-[15px] leading-7 text-secondary-text">Responsive requirements can be included in a generation brief today. Dedicated device previews and breakpoint editing are still in development.</p>
           <div className="mt-6 flex flex-wrap gap-2 text-[9px] text-secondary-text">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-secondary-background px-2.5 py-1.5"><Monitor className="h-3 w-3" /> Desktop concept</span>
             <span className="inline-flex items-center gap-1.5 rounded-full bg-secondary-background px-2.5 py-1.5"><Tablet className="h-3 w-3" /> Tablet concept</span>
@@ -198,7 +198,7 @@ export function DesignSystemSection() {
         <div>
           <p className="text-[10px] font-semibold uppercase tracking-[.18em] text-secondary-text">One shared language</p>
           <h2 className="mt-4 text-3xl font-medium leading-tight tracking-[-.05em] sm:text-[42px]">Structure makes good design easier to evolve.</h2>
-          <p className="mt-4 max-w-md text-[12px] leading-6 text-secondary-text">UI Studio validates generated output against a shared Design schema, providing a consistent base for future editor and export experiences.</p>
+          <p className="mt-4 max-w-md text-[15px] leading-7 text-secondary-text">UI Studio validates generated output against a shared Design schema, providing a consistent base for future editor and export experiences.</p>
         </div>
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="rounded-xl border border-border bg-white p-5">
@@ -236,7 +236,7 @@ export function CodeExportSection() {
         <div className="relative">
           <span className="inline-flex rounded-full border border-white/15 bg-white/5 px-2.5 py-1 text-[9px] font-medium text-white/60">Next.js export · planned</span>
           <h2 className="mt-5 max-w-lg text-3xl font-medium leading-tight tracking-[-.05em] sm:text-[42px]">Your design. Your code. Your freedom.</h2>
-          <p className="mt-4 max-w-md text-[12px] leading-6 text-white/55">A standalone Next.js export is a product goal, not a feature available in this foundation. Today, validated designs are saved to your project.</p>
+          <p className="mt-4 max-w-md text-[15px] leading-7 text-white/55">A standalone Next.js export is a product goal, not a feature available in this foundation. Today, validated designs are saved to your project.</p>
           <a href="#roadmap" className="mt-6 inline-flex items-center gap-2 text-[11px] font-medium text-white/80 hover:text-white">See current roadmap <ArrowRight className="h-3.5 w-3.5" /></a>
         </div>
         <div className="relative overflow-hidden rounded-xl border border-white/10 bg-[#111113] p-4 sm:p-5">
@@ -300,7 +300,7 @@ export function FinalCTA() {
         <div className="relative">
           <p className="text-[10px] font-semibold uppercase tracking-[.18em] text-white/50">Your next website starts with an idea</p>
           <h2 className="mx-auto mt-4 max-w-2xl text-3xl font-medium leading-tight tracking-[-.05em] sm:text-[44px]">Bring your brief. We’ll take it from there.</h2>
-          <p className="mx-auto mt-4 max-w-lg text-[12px] leading-6 text-white/55">Create a workspace, save a project, and generate a schema-validated first design when your AI provider is configured.</p>
+          <p className="mx-auto mt-4 max-w-lg text-[15px] leading-7 text-white/55">Create a workspace, save a project, and generate a schema-validated first design when your AI provider is configured.</p>
           <div className="mt-7 flex flex-wrap justify-center gap-3">
             <Link href="/register" className="inline-flex h-11 items-center gap-2 rounded-lg bg-white px-5 text-[11px] font-medium text-zinc-950 transition-colors hover:bg-zinc-200">Create your workspace <ArrowRight className="h-4 w-4" /></Link>
             <a href="#features" className="inline-flex h-11 items-center gap-2 rounded-lg border border-white/20 px-4 text-[11px] font-medium text-white/80 transition-colors hover:bg-white/10">Explore features</a>
@@ -317,7 +317,7 @@ export function PublicFooter() {
       <div className="mx-auto grid max-w-[1320px] gap-9 px-5 py-10 sm:grid-cols-2 sm:px-8 lg:grid-cols-[1.5fr_1fr_1fr_1fr]">
         <div>
           <Link href="/" className="inline-flex items-center gap-2 text-[13px] font-semibold"><span className="grid h-8 w-8 place-items-center rounded-lg bg-primary text-primary-foreground"><FileStack className="h-4 w-4" /></span>UI Studio</Link>
-          <p className="mt-3 max-w-xs text-[10px] leading-5 text-secondary-text">A focused workspace for turning clear website briefs into structured AI-assisted designs.</p>
+          <p className="mt-3 max-w-xs text-[13px] leading-6 text-secondary-text">A focused workspace for turning clear website briefs into structured AI-assisted designs.</p>
         </div>
         {[
           { title: "Product", links: [["Product overview", "/product"], ["Features", "/features"], ["Showcase", "/showcase"], ["Pricing", "/pricing"]] },
@@ -328,14 +328,14 @@ export function PublicFooter() {
             <h3 className="text-[10px] font-semibold">{column.title}</h3>
             <ul className="mt-3 space-y-2.5">
               {column.links.map(([label, href]) => (
-                <li key={label}><Link href={href} className="text-[10px] text-secondary-text transition-colors hover:text-foreground">{label}</Link></li>
+                <li key={label}><Link href={href} className="text-[12px] text-secondary-text transition-colors hover:text-foreground">{label}</Link></li>
               ))}
             </ul>
           </div>
         ))}
       </div>
       <div className="border-t border-border">
-        <div className="mx-auto flex max-w-[1320px] flex-col gap-2 px-5 py-4 text-[9px] text-secondary-text sm:flex-row sm:items-center sm:justify-between sm:px-8">
+        <div className="mx-auto flex max-w-[1320px] flex-col gap-2 px-5 py-4 text-[11px] text-secondary-text sm:flex-row sm:items-center sm:justify-between sm:px-8">
           <span>© {new Date().getFullYear()} UI Studio</span>
           <span>Capabilities are labeled as available, in development, or planned.</span>
         </div>

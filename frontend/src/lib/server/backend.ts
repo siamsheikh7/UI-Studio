@@ -40,7 +40,11 @@ export async function backendJson(response: Response): Promise<unknown> {
   try {
     return await response.json();
   } catch {
-    return { status: "error", message: "The service returned an invalid response" };
+    return {
+      status: "error",
+      message:
+        "The API returned an invalid response. Confirm BACKEND_URL points to the backend server, not another app.",
+    };
   }
 }
 

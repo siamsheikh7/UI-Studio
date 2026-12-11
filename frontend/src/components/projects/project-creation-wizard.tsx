@@ -140,17 +140,17 @@ function isApiProject(value: unknown): value is ApiProject {
 }
 
 function FieldError({ id, message }: { id: string; message?: string }) {
-  return message ? <p id={id} className="text-[11px] text-red-600" role="alert">{message}</p> : null;
+  return message ? <p id={id} className="text-[12px] text-red-600" role="alert">{message}</p> : null;
 }
 
 function ReviewRow({ label, value, onEdit }: { label: string; value: string; onEdit: () => void }) {
   return (
     <div className="flex items-start justify-between gap-4 border-b border-border py-3 last:border-0">
       <div className="min-w-0">
-        <p className="text-[9px] font-semibold uppercase tracking-[.13em] text-secondary-text">{label}</p>
-        <p className="mt-1 whitespace-pre-wrap break-words text-[11px] leading-5">{value || "Not specified"}</p>
+        <p className="text-[10px] font-semibold uppercase tracking-[.13em] text-secondary-text">{label}</p>
+        <p className="mt-1 whitespace-pre-wrap break-words text-[13px] leading-6">{value || "Not specified"}</p>
       </div>
-      <button type="button" onClick={onEdit} className="shrink-0 rounded-md px-2 py-1 text-[9px] font-medium text-secondary-text transition-colors hover:bg-secondary-background hover:text-foreground">Edit</button>
+      <button type="button" onClick={onEdit} className="shrink-0 rounded-md px-2 py-1 text-[11px] font-medium text-secondary-text transition-colors hover:bg-secondary-background hover:text-foreground">Edit</button>
     </div>
   );
 }
@@ -378,7 +378,7 @@ export default function ProjectCreationWizard() {
           <div className="max-w-2xl">
             <p className="mb-3 text-[10px] font-semibold uppercase tracking-[.17em] text-secondary-text">A new canvas</p>
             <h1 className="text-[clamp(2rem,4vw,3rem)] font-semibold leading-[1.05] tracking-[-.055em]">Give your idea a shape.</h1>
-            <p className="mt-3 text-[13px] leading-6 text-secondary-text">Build a clear brief one step at a time. Your progress stays in this browser session until you save or generate.</p>
+            <p className="mt-3 text-[15px] leading-7 text-secondary-text">Build a clear brief one step at a time. Your progress stays in this browser session until you save or generate.</p>
           </div>
           <span className="inline-flex w-fit items-center gap-2 rounded-full border border-border bg-white px-3 py-1.5 text-[10px] text-secondary-text">
             <CircleHelp className="h-3.5 w-3.5" /> 6 steps · about 3 minutes
@@ -398,7 +398,7 @@ export default function ProjectCreationWizard() {
             </div>
             <div className="mt-4">
               <h2 className="text-[17px] font-semibold tracking-tight">{steps[step].title}</h2>
-              <p className="mt-1 text-[11px] text-secondary-text">{steps[step].description}</p>
+              <p className="mt-1 text-[13px] leading-5 text-secondary-text">{steps[step].description}</p>
             </div>
           </div>
 
@@ -467,7 +467,7 @@ export default function ProjectCreationWizard() {
                     </div>
                     <Textarea id="creative-brief" {...register("prompt")} rows={7} maxLength={6500} placeholder="Describe the mood, key content, features, and what should make this website feel distinctive…" className={`resize-y leading-6 ${errors.prompt ? "input-error" : ""}`} aria-invalid={Boolean(errors.prompt)} aria-describedby={errors.prompt ? "creative-brief-error" : undefined} />
                     <FieldError id="creative-brief-error" message={errors.prompt?.message} />
-                    <p className="text-[10px] leading-5 text-secondary-text">Be specific about the feeling you want to create and what visitors need to find.</p>
+                    <p className="text-[12px] leading-5 text-secondary-text">Be specific about the feeling you want to create and what visitors need to find.</p>
                   </div>
                 </div>
               )}
@@ -480,7 +480,7 @@ export default function ProjectCreationWizard() {
                       const selected = values.visualStyle === value;
                       return (
                         <label key={value} className={`flex cursor-pointer items-center justify-between gap-4 rounded-xl border p-4 transition-all focus-within:ring-2 focus-within:ring-ring ${selected ? "border-zinc-900 bg-zinc-50 ring-1 ring-zinc-900" : "border-border hover:border-zinc-400"}`}>
-                          <span><span className="block text-[12px] font-semibold">{value}</span><span className="mt-1 block text-[10px] text-secondary-text">{note}</span></span>
+                          <span><span className="block text-[13px] font-semibold">{value}</span><span className="mt-1 block text-[12px] text-secondary-text">{note}</span></span>
                           <input type="radio" value={value} className="h-4 w-4 accent-zinc-900" {...register("visualStyle")} />
                         </label>
                       );
@@ -488,8 +488,8 @@ export default function ProjectCreationWizard() {
                   </div>
                   <FieldError id="style-error" message={errors.visualStyle?.message} />
                   <div className="mt-6 rounded-xl bg-secondary-background p-4">
-                    <p className="text-[10px] font-semibold">Let the style guide the first draft</p>
-                    <p className="mt-1 text-[10px] leading-5 text-secondary-text">This preference is passed as generation context. It does not lock the design into a template.</p>
+                    <p className="text-[12px] font-semibold">Let the style guide the first draft</p>
+                    <p className="mt-1 text-[12px] leading-5 text-secondary-text">This preference is passed as generation context. It does not lock the design into a template.</p>
                   </div>
                 </fieldset>
               )}
@@ -525,7 +525,7 @@ export default function ProjectCreationWizard() {
                   </div>
                   <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-border p-4">
                     <input type="checkbox" {...register("responsive")} className="mt-0.5 h-4 w-4 accent-zinc-900" />
-                    <span><span className="block text-[11px] font-medium">Consider responsive layouts</span><span className="mt-1 block text-[10px] leading-5 text-secondary-text">Include mobile, tablet, and desktop as a requirement in the generation brief. Device previews are not available yet.</span></span>
+                    <span><span className="block text-[12px] font-medium">Consider responsive layouts</span><span className="mt-1 block text-[12px] leading-5 text-secondary-text">Include mobile, tablet, and desktop as a requirement in the generation brief. Device previews are not available yet.</span></span>
                   </label>
                 </div>
               )}
@@ -539,12 +539,12 @@ export default function ProjectCreationWizard() {
                   </div>
                   <div className="rounded-xl border border-border bg-[#F6F6F5] p-4">
                     <p className="text-[11px] font-semibold">How references work today</p>
-                    <p className="mt-1 text-[10px] leading-5 text-secondary-text">We include this URL as text in your generation brief. The service does not fetch or analyze the web page, and there is no screenshot or image upload yet.</p>
+                    <p className="mt-1 text-[12px] leading-5 text-secondary-text">We include this URL as text in your generation brief. The service does not fetch or analyze the web page, and there is no screenshot or image upload yet.</p>
                   </div>
                   <div className="rounded-xl border border-dashed border-zinc-300 p-5 text-center">
                     <span className="mx-auto grid h-9 w-9 place-items-center rounded-lg bg-secondary-background"><FileStack className="h-4 w-4" /></span>
                     <p className="mt-3 text-[11px] font-medium">Image and screenshot upload</p>
-                    <p className="mt-1 text-[10px] text-secondary-text">Not available until storage and upload support is added.</p>
+                    <p className="mt-1 text-[12px] text-secondary-text">Not available until storage and upload support is added.</p>
                   </div>
                 </div>
               )}
@@ -553,7 +553,7 @@ export default function ProjectCreationWizard() {
                 <div>
                   <div className="mb-5 rounded-xl bg-[#09090B] p-4 text-white">
                     <p className="text-[10px] font-semibold uppercase tracking-[.14em] text-white/50">Ready for your first draft</p>
-                    <p className="mt-2 text-[11px] leading-5 text-white/70">Review your inputs. Generation begins only after you confirm below.</p>
+                    <p className="mt-2 text-[13px] leading-6 text-white/70">Review your inputs. Generation begins only after you confirm below.</p>
                   </div>
                   <div className="divide-y divide-border rounded-xl border border-border px-4">
                     <ReviewRow label="Project" value={`${values.name || "Untitled"} · ${selectedWebsiteType?.label ?? "No type selected"}`} onEdit={() => setStep(0)} />
@@ -564,7 +564,7 @@ export default function ProjectCreationWizard() {
                   </div>
                   <div className="mt-5 flex items-start gap-2.5 rounded-lg border border-border bg-white p-3">
                     <Check className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-                    <p className="text-[9px] leading-5 text-secondary-text">The backend validates the generated design before saving. Generation is synchronous and depends on a provider being configured.</p>
+                    <p className="text-[12px] leading-6 text-secondary-text">The backend validates the generated design before saving. Generation is synchronous and depends on a provider being configured.</p>
                   </div>
                 </div>
               )}
@@ -611,25 +611,25 @@ export default function ProjectCreationWizard() {
             <div className="bg-[#09090B] p-5 text-white">
               <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-white/15 bg-white/10"><Sparkles className="h-4 w-4" /></span>
               <h2 className="mt-5 text-[15px] font-medium tracking-tight">A first draft, shaped by you.</h2>
-              <p className="mt-2 text-[10px] leading-5 text-white/60">Your brief is validated and saved before generation begins.</p>
+              <p className="mt-2 text-[13px] leading-6 text-white/60">Your brief is validated and saved before generation begins.</p>
             </div>
             <div className="space-y-3 p-5">
               {[
                 "Your project is saved before the AI request starts.",
                 "The generated design is checked against the shared schema.",
                 "You can return to the project if generation fails.",
-              ].map((text) => <div key={text} className="flex items-start gap-2.5 text-[10px] text-secondary-text"><Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-foreground" /><span>{text}</span></div>)}
+              ].map((text) => <div key={text} className="flex items-start gap-2.5 text-[12px] leading-5 text-secondary-text"><Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-foreground" /><span>{text}</span></div>)}
             </div>
           </div>
           <div className="rounded-xl border border-border bg-surface-elevated p-4">
             <p className="text-[9px] font-semibold uppercase tracking-[.13em] text-secondary-text">Your direction so far</p>
-            <p className="mt-2 truncate text-[12px] font-medium">{values.name || "Untitled project"}</p>
-            <p className="mt-1 text-[10px] text-secondary-text">{selectedWebsiteType?.label ?? "Choose a website type"}</p>
+            <p className="mt-2 truncate text-[14px] font-medium">{values.name || "Untitled project"}</p>
+            <p className="mt-1 text-[12px] text-secondary-text">{selectedWebsiteType?.label ?? "Choose a website type"}</p>
             <div className="mt-3 flex items-center gap-1.5">
               {(selectedPalette?.colors ?? paletteOptions[0].colors).map((color) => <span key={color} style={{ backgroundColor: color }} className="h-5 flex-1 rounded border border-zinc-200" />)}
             </div>
           </div>
-          <p className="px-1 text-[9px] leading-5 text-secondary-text">AI calls use your server-configured cloud provider. No website is marked ready until the backend confirms a valid design.</p>
+          <p className="px-1 text-[12px] leading-6 text-secondary-text">AI calls use your server-configured cloud provider. No website is marked ready until the backend confirms a valid design.</p>
         </aside>
       </div>
     </div>

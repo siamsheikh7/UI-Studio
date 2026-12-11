@@ -33,14 +33,14 @@ export default function SchemaGuidePage() {
         </div>
 
         <div className="mt-10 space-y-8">
-          <section><h2 className="text-xl font-medium tracking-tight">What the schema describes</h2><p className="mt-3 text-[11px] leading-6 text-secondary-text">The shared schema defines a versioned design object with a root page or component, registered components, and export settings. Component data can include layout, color, typography, spacing, responsive fields, assets, and metadata. The generation service checks the provider output against this existing schema rather than inventing a separate format.</p></section>
-          <section><h2 className="text-xl font-medium tracking-tight">Why validate before saving?</h2><p className="mt-3 text-[11px] leading-6 text-secondary-text">Validation catches missing or malformed fields at the boundary between an external provider and project storage. That gives the application a consistent data shape to persist and retrieve, and lets invalid output fail explicitly instead of becoming saved project data.</p></section>
-          <section><h2 className="text-xl font-medium tracking-tight">What validation cannot guarantee</h2><p className="mt-3 text-[11px] leading-6 text-secondary-text">A schema-valid response is not proof that its copy is accurate, its design is visually polished, it meets accessibility standards, or it renders as a finished website. Validation checks structure and declared constraints—not subjective quality or business truth.</p></section>
+          <section><h2 className="text-xl font-medium tracking-tight">What the schema describes</h2><p className="mt-3 text-[15px] leading-7 text-secondary-text">The shared schema defines a versioned design object with a root page or component, registered components, and export settings. Component data can include layout, color, typography, spacing, responsive fields, assets, and metadata. The generation service checks the provider output against this existing schema rather than inventing a separate format.</p></section>
+          <section><h2 className="text-xl font-medium tracking-tight">Why validate before saving?</h2><p className="mt-3 text-[15px] leading-7 text-secondary-text">Validation catches missing or malformed fields at the boundary between an external provider and project storage. That gives the application a consistent data shape to persist and retrieve, and lets invalid output fail explicitly instead of becoming saved project data.</p></section>
+          <section><h2 className="text-xl font-medium tracking-tight">What validation cannot guarantee</h2><p className="mt-3 text-[15px] leading-7 text-secondary-text">A schema-valid response is not proof that its copy is accurate, its design is visually polished, it meets accessibility standards, or it renders as a finished website. Validation checks structure and declared constraints—not subjective quality or business truth.</p></section>
         </div>
 
         <aside className="mt-9 flex gap-3 rounded-xl border border-zinc-300 border-dashed bg-white p-4">
           <CircleAlert className="mt-0.5 h-4 w-4 shrink-0 text-zinc-500" />
-          <p className="text-[9px] leading-5 text-secondary-text">UI Studio’s visual editor, live renderer, and standalone export are planned. The current validated design is structured project data, not an interactive page preview.</p>
+          <p className="text-[13px] leading-6 text-secondary-text">UI Studio’s visual editor, live renderer, and standalone export are planned. The current validated design is structured project data, not an interactive page preview.</p>
         </aside>
       </article>
       <div className="mt-10 border-t border-border pt-5">

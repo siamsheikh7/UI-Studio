@@ -245,7 +245,7 @@ export default function DashboardPage() {
             <p className="mt-4 text-[26px] font-semibold leading-none tracking-[-.05em] tabular-nums">
               {loading ? <span className="inline-block h-7 w-10 animate-pulse rounded bg-secondary-background" aria-label="Loading" /> : value ?? "—"}
             </p>
-            <p className="mt-2 text-[10px] text-secondary-text">{note}</p>
+            <p className="mt-2 text-[11px] leading-5 text-secondary-text">{note}</p>
           </div>
         ))}
       </section>
@@ -288,8 +288,8 @@ export default function DashboardPage() {
           </Link>
         </div>
         <div className="relative mt-8 flex flex-wrap gap-x-6 gap-y-2 border-t border-white/10 pt-5 text-[11px] text-white/50">
-          <span className="inline-flex items-center gap-2"><Check className="h-3.5 w-3.5" /> Your design stays editable</span>
-          <span className="inline-flex items-center gap-2"><Check className="h-3.5 w-3.5" /> Start from your own brief</span>
+          <span className="inline-flex items-center gap-2"><Check className="h-3.5 w-3.5" /> Keep the brief with the project</span>
+          <span className="inline-flex items-center gap-2"><Check className="h-3.5 w-3.5" /> Start from your own direction</span>
         </div>
       </motion.section>
 

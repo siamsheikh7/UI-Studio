@@ -38,20 +38,20 @@ export default function BriefGuidePage() {
             <section key={title} className={`rounded-xl border p-4 sm:p-5 ${index === 0 ? "border-zinc-900 bg-zinc-900 text-white sm:col-span-2" : "border-border bg-white"}`}>
               <span className={`font-mono text-[9px] ${index === 0 ? "text-white/50" : "text-secondary-text"}`}>0{index + 1}</span>
               <h2 className="mt-3 text-[12px] font-semibold">{title}</h2>
-              <p className={`mt-2 text-[10px] leading-5 ${index === 0 ? "text-white/60" : "text-secondary-text"}`}>{question}</p>
+              <p className={`mt-2 text-[13px] leading-6 ${index === 0 ? "text-white/60" : "text-secondary-text"}`}>{question}</p>
             </section>
           ))}
         </div>
 
         <div className="mt-9 rounded-2xl border border-border bg-[#F6F6F5] p-5 sm:p-7">
           <div className="flex items-center gap-2"><FileText className="h-4 w-4" /><h2 className="text-[12px] font-semibold">A compact brief template</h2></div>
-          <p className="mt-4 rounded-xl border border-zinc-200 bg-white p-4 text-[10px] leading-6 text-secondary-text">Create a [website type] for [audience]. Its main goal is [visitor outcome]. Include [essential content or sections]. Use a [visual direction] style with [specific color or typography preferences]. Make sure the brief accounts for [constraints or responsive needs].</p>
+          <p className="mt-4 rounded-xl border border-zinc-200 bg-white p-4 text-[14px] leading-7 text-secondary-text">Create a [website type] for [audience]. Its main goal is [visitor outcome]. Include [essential content or sections]. Use a [visual direction] style with [specific color or typography preferences]. Make sure the brief accounts for [constraints or responsive needs].</p>
         </div>
 
         <div className="mt-8 space-y-5">
-          <section><h2 className="text-xl font-medium tracking-tight">Be concrete without over-prescribing</h2><p className="mt-3 text-[11px] leading-6 text-secondary-text">“Premium” or “modern” can mean many things. Add useful details: quiet typography, generous margins, clear product photography, or a concise editorial tone. Keep the goal and audience more important than decorative instructions.</p></section>
-          <section><h2 className="text-xl font-medium tracking-tight">Treat references as written context</h2><p className="mt-3 text-[11px] leading-6 text-secondary-text">UI Studio can pass a reference URL in the brief, but the current service does not fetch or analyze that page. Describe what you want to take from a reference rather than assuming it will be inspected automatically.</p></section>
-          <p className="flex gap-2 rounded-xl border border-border bg-white p-4 text-[9px] leading-5 text-secondary-text"><Check className="mt-0.5 h-3.5 w-3.5 shrink-0" /> Review generated data before treating it as finished content or a publishable site. The visual editor and live website export are not available yet.</p>
+          <section><h2 className="text-xl font-medium tracking-tight">Be concrete without over-prescribing</h2><p className="mt-3 text-[15px] leading-7 text-secondary-text">“Premium” or “modern” can mean many things. Add useful details: quiet typography, generous margins, clear product photography, or a concise editorial tone. Keep the goal and audience more important than decorative instructions.</p></section>
+          <section><h2 className="text-xl font-medium tracking-tight">Treat references as written context</h2><p className="mt-3 text-[15px] leading-7 text-secondary-text">UI Studio can pass a reference URL in the brief, but the current service does not fetch or analyze that page. Describe what you want to take from a reference rather than assuming it will be inspected automatically.</p></section>
+          <p className="flex gap-2 rounded-xl border border-border bg-white p-4 text-[13px] leading-6 text-secondary-text"><Check className="mt-0.5 h-3.5 w-3.5 shrink-0" /> Review generated data before treating it as finished content or a publishable site. The visual editor and live website export are not available yet.</p>
         </div>
       </article>
       <div className="mt-10 border-t border-border pt-5">

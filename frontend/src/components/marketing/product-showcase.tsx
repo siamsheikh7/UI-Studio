@@ -53,15 +53,77 @@ const modeCopy: Record<ShowcaseMode, { eyebrow: string; title: string; descripti
 
 function ConceptPage({ mode }: { mode: ShowcaseMode }) {
   const content = modeCopy[mode];
+
+  if (mode === "responsive") {
+    return (
+      <div className="relative min-h-[330px] overflow-hidden rounded-lg bg-[#eeede9] p-4 sm:min-h-[415px] sm:p-6">
+        <div className="flex items-center justify-between">
+          <div>
+            <span className="text-[8px] font-medium uppercase tracking-[.18em] text-zinc-500">Responsive concept</span>
+            <p className="mt-1 font-serif text-lg leading-tight sm:text-2xl">One idea, considered at every size.</p>
+          </div>
+          <span className="rounded-full border border-zinc-400/40 bg-white/50 px-2.5 py-1 text-[8px] text-zinc-600">Planned</span>
+        </div>
+        <div className="mt-5 flex min-h-[225px] items-end justify-center gap-2 sm:gap-4">
+          <div className="w-[58%] max-w-[270px] rounded-t-lg border border-zinc-300 bg-white p-2 shadow-md">
+            <div className="flex h-3 items-center gap-1 border-b border-zinc-100"><i className="h-1 w-1 rounded-full bg-zinc-300" /><i className="h-1 w-1 rounded-full bg-zinc-300" /><span className="ml-auto h-1 w-8 rounded bg-zinc-100" /></div>
+            <div className="mt-2 grid h-[130px] grid-cols-2 gap-2 rounded bg-[#e5e3de] p-3">
+              <div><span className="text-[6px] uppercase tracking-widest text-zinc-500">Independent studio</span><p className="mt-3 text-[15px] font-medium leading-none">Make room<br />for ideas.</p><span className="mt-3 inline-block h-3 w-10 rounded-sm bg-zinc-900" /></div>
+              <div className="rounded-t-[50%] bg-zinc-400" />
+            </div>
+          </div>
+          <div className="hidden w-[22%] max-w-[96px] rounded-t-xl border border-zinc-400 bg-white p-1.5 shadow-md sm:block">
+            <div className="mx-auto mb-2 h-1 w-5 rounded-full bg-zinc-200" />
+            <div className="h-[120px] rounded bg-[#e5e3de] p-2"><p className="mt-3 text-[10px] font-medium leading-none">Make room<br />for ideas.</p><div className="mt-3 h-12 rounded-t-[50%] bg-zinc-400" /></div>
+          </div>
+        </div>
+        <span className="absolute bottom-3 right-3 rounded-full border border-white/60 bg-white/70 px-2.5 py-1 text-[8px] text-zinc-600">Device preview is not implemented</span>
+      </div>
+    );
+  }
+
+  if (mode === "export") {
+    return (
+      <div className="relative min-h-[330px] overflow-hidden rounded-lg bg-[#111113] p-5 text-white sm:min-h-[415px] sm:p-7">
+        <div className="flex items-center justify-between border-b border-white/10 pb-3">
+          <span className="inline-flex items-center gap-2 text-[9px] text-white/65"><Code2 className="h-3.5 w-3.5" /> design-output.json</span>
+          <span className="rounded-full border border-white/15 px-2.5 py-1 text-[8px] text-white/50">Export planned</span>
+        </div>
+        <pre className="mt-5 overflow-hidden rounded-lg border border-white/10 bg-black/20 p-4 font-mono text-[9px] leading-6 text-white/65 sm:p-5"><code>{`{
+  "type": "page",
+  "theme": {
+    "fontFamily": "Inter",
+    "colors": {
+      "background": "#FFFFFF"
+    }
+  },
+  "sections": [
+    { "type": "hero", "id": "..." }
+  ]
+}`}</code></pre>
+        <div className="mt-4 flex items-center gap-2 text-[9px] text-white/45"><Layers3 className="h-3.5 w-3.5" /> Structured design data is not a code download</div>
+      </div>
+    );
+  }
+
   return (
     <div className="relative min-h-[330px] overflow-hidden rounded-lg bg-[#eeede9] p-5 sm:min-h-[415px] sm:p-8">
       <div className="absolute right-0 top-0 h-full w-[45%] bg-[linear-gradient(145deg,#d9d7d1,#b7b5af_50%,#e9e8e4)]" />
       <div className="absolute right-[8%] top-[15%] h-[72%] w-[32%] rotate-[7deg] rounded-t-[48%] bg-zinc-800 shadow-[0_18px_32px_rgba(0,0,0,.12)]" />
       <div className="absolute right-[14%] top-[25%] h-[60%] w-[21%] rotate-[7deg] rounded-t-[48%] bg-zinc-500" />
+      {mode === "edit" && (
+        <div aria-hidden="true" className="absolute inset-x-3 bottom-10 top-12 z-10 rounded-md border-2 border-dashed border-zinc-700/70 sm:inset-x-5 sm:bottom-12 sm:top-14">
+          <span className="absolute -left-px -top-6 rounded-t bg-zinc-800 px-2 py-1 text-[7px] text-white">Hero section · selected</span>
+          <i className="absolute -left-1 -top-1 h-2 w-2 rounded-sm border border-white bg-zinc-900" />
+          <i className="absolute -right-1 -top-1 h-2 w-2 rounded-sm border border-white bg-zinc-900" />
+          <i className="absolute -bottom-1 -left-1 h-2 w-2 rounded-sm border border-white bg-zinc-900" />
+          <i className="absolute -bottom-1 -right-1 h-2 w-2 rounded-sm border border-white bg-zinc-900" />
+        </div>
+      )}
       <div className="relative z-10 flex min-h-[290px] max-w-[58%] flex-col sm:min-h-[355px]">
         <span className="text-[7px] font-medium uppercase tracking-[.2em] text-zinc-500">Independent design studio</span>
         <h3 className="mt-6 text-[clamp(1.35rem,3vw,2.7rem)] font-medium leading-[1.02] tracking-[-.06em]">
-          Form follows<br />feeling.
+          {mode === "edit" ? <>A little more<br />room to think.</> : <>Form follows<br />feeling.</>}
         </h3>
         <p className="mt-3 max-w-[180px] text-[8px] leading-4 text-zinc-500 sm:text-[10px]">
           Brand and digital experiences for a more considered world.
@@ -73,8 +135,8 @@ function ConceptPage({ mode }: { mode: ShowcaseMode }) {
           <span>Independent by nature</span><span>Concept preview</span>
         </div>
       </div>
-      <span className="absolute bottom-3 right-3 z-10 inline-flex items-center gap-1 rounded-full border border-white/60 bg-white/70 px-2.5 py-1 text-[8px] font-medium text-zinc-600 backdrop-blur">
-        <span className="h-1.5 w-1.5 rounded-full bg-zinc-800" /> Illustrative preview
+      <span className="absolute bottom-3 right-3 z-20 inline-flex items-center gap-1 rounded-full border border-white/60 bg-white/70 px-2.5 py-1 text-[8px] font-medium text-zinc-600 backdrop-blur">
+      <span className="h-1.5 w-1.5 rounded-full bg-zinc-800" /> {content.eyebrow === "Available now" ? "Illustrative preview" : "Planned concept"}
       </span>
     </div>
   );
@@ -188,7 +250,7 @@ export function ProductShowcase() {
           <h2 className="mt-4 text-3xl font-medium leading-tight tracking-[-.05em] sm:text-[44px]">
             A workspace designed around your next idea.
           </h2>
-          <p className="mt-4 text-[13px] leading-6 text-secondary-text">
+          <p className="mt-4 text-[15px] leading-7 text-secondary-text">
             Explore the current generation foundation and a visual concept for the tools planned around it.
           </p>
         </div>
@@ -228,16 +290,16 @@ export function ProductShowcase() {
                 {modeCopy[active].eyebrow}
               </span>
               <h3 className="mt-4 text-2xl font-medium leading-tight tracking-[-.04em]">{modeCopy[active].title}</h3>
-              <p className="mt-3 text-[12px] leading-6 text-secondary-text">{modeCopy[active].description}</p>
+              <p className="mt-3 text-[14px] leading-7 text-secondary-text">{modeCopy[active].description}</p>
               {active === "generate" ? (
                 <div className="mt-6 flex items-start gap-2.5 rounded-xl border border-border bg-white p-3.5">
                   <Check className="mt-0.5 h-4 w-4 shrink-0" />
-                  <p className="text-[10px] leading-5 text-secondary-text">Your response is validated with the shared Design schema before it is saved to a project.</p>
+                  <p className="text-[13px] leading-6 text-secondary-text">Your response is validated with the shared Design schema before it is saved to a project.</p>
                 </div>
               ) : (
                 <div className="mt-6 flex items-start gap-2.5 rounded-xl border border-dashed border-zinc-300 bg-white/70 p-3.5">
                   <Layers3 className="mt-0.5 h-4 w-4 shrink-0 text-zinc-500" />
-                  <p className="text-[10px] leading-5 text-secondary-text">This screen is a visual concept—not an active editor, device preview, or export workflow.</p>
+                  <p className="text-[13px] leading-6 text-secondary-text">This screen is a visual concept—not an active editor, device preview, or export workflow.</p>
                 </div>
               )}
             </motion.div>

@@ -53,7 +53,7 @@ export function ShowcaseGallery() {
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border pb-5">
         <div>
           <p className="text-[10px] font-semibold uppercase tracking-[.16em] text-secondary-text">Concept gallery</p>
-          <p className="mt-1 text-[10px] text-secondary-text">Demonstration concepts—not customer projects or generated results.</p>
+          <p className="mt-1 text-[13px] leading-5 text-secondary-text">Demonstration concepts—not customer projects or generated results.</p>
         </div>
         <div className="flex flex-wrap gap-1 rounded-xl border border-border bg-white p-1" role="group" aria-label="Filter showcase concepts">
           {categories.map((category) => (
@@ -70,11 +70,11 @@ export function ShowcaseGallery() {
             <ConceptArt concept={concept} />
             <div className="p-4">
               <div className="flex items-start justify-between gap-3">
-                <div><h2 className="text-[12px] font-semibold">{concept.name}</h2><p className="mt-1 text-[9px] text-secondary-text">{concept.category} · Concept {String(index + 1).padStart(2, "0")}</p></div>
+                <div><h2 className="text-[14px] font-semibold">{concept.name}</h2><p className="mt-1 text-[11px] text-secondary-text">{concept.category} · Concept {String(index + 1).padStart(2, "0")}</p></div>
                 <CapabilityStatus tone="neutral">Demo</CapabilityStatus>
               </div>
-              <p className="mt-3 text-[10px] leading-5 text-secondary-text">{concept.description}</p>
-              <button type="button" onClick={() => setSelected(concept)} className="mt-4 inline-flex h-9 items-center gap-2 rounded-lg border border-border px-3 text-[10px] font-medium transition-colors hover:bg-secondary-background">
+              <p className="mt-3 text-[13px] leading-6 text-secondary-text">{concept.description}</p>
+              <button type="button" onClick={() => setSelected(concept)} className="mt-4 inline-flex h-9 items-center gap-2 rounded-lg border border-border px-3 text-[12px] font-medium transition-colors hover:bg-secondary-background">
                 Preview concept <ArrowUpRight className="h-3.5 w-3.5" />
               </button>
             </div>
@@ -89,11 +89,11 @@ export function ShowcaseGallery() {
             {selected && (
               <>
                 <div className="flex items-start justify-between gap-4 px-1 pb-3">
-                  <div><Dialog.Title className="text-[14px] font-semibold">{selected.name}</Dialog.Title><Dialog.Description className="mt-1 text-[10px] text-secondary-text">{selected.description}</Dialog.Description></div>
+                  <div><Dialog.Title className="text-[16px] font-semibold">{selected.name}</Dialog.Title><Dialog.Description className="mt-1 text-[13px] leading-5 text-secondary-text">{selected.description}</Dialog.Description></div>
                   <Dialog.Close asChild><button type="button" aria-label="Close preview" className="grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-border hover:bg-secondary-background"><X className="h-4 w-4" /></button></Dialog.Close>
                 </div>
                 <ConceptArt concept={selected} large />
-                <p className="flex items-center gap-2 px-1 pt-3 text-[9px] text-secondary-text"><Check className="h-3.5 w-3.5" /> Illustrative preview; this is not a live generated website.</p>
+                <p className="flex items-center gap-2 px-1 pt-3 text-[12px] text-secondary-text"><Check className="h-3.5 w-3.5" /> Illustrative preview; this is not a live generated website.</p>
               </>
             )}
           </Dialog.Content>

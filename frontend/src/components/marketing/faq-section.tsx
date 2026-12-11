@@ -37,16 +37,16 @@ export function FAQSection() {
       <div className="max-w-2xl">
         <p className="text-[10px] font-semibold uppercase tracking-[.18em] text-secondary-text">Frequently asked questions</p>
         <h2 className="mt-4 text-3xl font-medium leading-tight tracking-[-.05em] sm:text-[42px]">Know what’s here today.</h2>
-        <p className="mt-4 text-[13px] leading-6 text-secondary-text">Straight answers about the current product foundation and what is planned next.</p>
+        <p className="mt-4 text-[15px] leading-7 text-secondary-text">Straight answers about the current product foundation and what is planned next.</p>
       </div>
       <div className="mt-9 divide-y divide-border border-y border-border">
         {questions.map(({ question, answer }) => (
           <details key={question} className="group py-1">
-            <summary className="flex cursor-pointer list-none items-center justify-between gap-5 py-4 text-left text-[13px] font-medium marker:hidden [&::-webkit-details-marker]:hidden">
+            <summary className="flex cursor-pointer list-none items-center justify-between gap-5 py-4 text-left text-[15px] font-medium marker:hidden [&::-webkit-details-marker]:hidden">
               {question}
               <ChevronDown className="h-4 w-4 shrink-0 text-secondary-text transition-transform duration-200 group-open:rotate-180 motion-reduce:transition-none" />
             </summary>
-            <p className="max-w-3xl pb-5 pr-8 text-[12px] leading-6 text-secondary-text">{answer}</p>
+            <p className="max-w-3xl pb-5 pr-8 text-[14px] leading-7 text-secondary-text">{answer}</p>
           </details>
         ))}
       </div>
