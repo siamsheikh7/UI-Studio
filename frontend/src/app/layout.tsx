@@ -41,21 +41,14 @@ export const metadata: Metadata = {
     title: "UI Studio - AI-Powered Website Builder",
     description:
       "Manage website projects and generate schema-validated design data with AI. Visual editing and export are planned.",
-    images: [
-      {
-        url: "/og-image.png",
-        width: 1200,
-        height: 630,
-        alt: "UI Studio",
-      },
-    ],
+    images: ["/opengraph-image"],
   },
   twitter: {
     card: "summary_large_image",
     title: "UI Studio - AI-Powered Website Builder",
     description:
       "Manage website projects and generate schema-validated design data with AI. Visual editing and export are planned.",
-    images: ["/og-image.png"],
+    images: ["/opengraph-image"],
   },
 };
 
