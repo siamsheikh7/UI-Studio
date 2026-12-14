@@ -9,10 +9,8 @@ import {
   Check,
   CircleHelp,
   ExternalLink,
-  FileStack,
-  Globe2,
-  LayoutTemplate,
   Link2,
+  Loader2,
   Palette,
   Sparkles,
   Users,
@@ -171,6 +169,7 @@ export default function ProjectCreationWizard() {
   const {
     register,
     handleSubmit,
+    trigger,
     getValues,
     setError,
     setValue,
@@ -592,7 +591,7 @@ export default function ProjectCreationWizard() {
 
           {requestError && (
             <div role="alert" className="mt-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-[11px] leading-5 text-red-800">
-              <p className="font-semibold">We couldn't complete that request.</p>
+              <p className="font-semibold">We couldn&apos;t complete that request.</p>
               <p className="mt-1">{requestError}</p>
               {savedProject && (
                 <Link href={`/projects/${encodeURIComponent(savedProject.id)}`} className="mt-2 inline-flex items-center gap-1 font-semibold underline underline-offset-2">
@@ -622,8 +621,8 @@ export default function ProjectCreationWizard() {
                 <Sparkles className="h-4 w-4" /> {savedProject ? "Try generation again" : "Generate first draft"} <ArrowRight className="h-4 w-4" />
               </Button>
             )}
+          </div>
         </form>
-      </div>
 
         <aside className="space-y-4 lg:sticky lg:top-[92px]">
           <div className="overflow-hidden rounded-2xl border border-border bg-surface-elevated">
@@ -648,9 +647,9 @@ export default function ProjectCreationWizard() {
               </div>
             </div>
             <p className="px-1 text-[12px] leading-6 text-secondary-text">AI calls use your server-configured cloud provider. No website is marked ready until the backend confirms a valid design.</p>
+          </div>
           </aside>
         </div>
-      </form>
     </div>
   );
 }
