@@ -1,3 +1,4 @@
+
 import type { z } from "zod";
 
 export type AIProvider = "openai" | "gemini" | "anthropic";
@@ -31,6 +32,7 @@ export interface ProviderError {
   message: string;
   type: string;
   code?: string;
+  status?: number;
 }
 
 export interface AIResponse {
@@ -71,6 +73,7 @@ export abstract class AIProviderAdapter {
     }
 
     let value: unknown;
+
     try {
       value = JSON.parse(response.content);
     } catch (error) {
@@ -78,7 +81,11 @@ export abstract class AIProviderAdapter {
     }
 
     const parsed = schema.parse(value);
-    return { ...response, parsed };
+
+    return {
+      ...response,
+      parsed,
+    };
   }
 
   buildSystemPrompt(context: {
@@ -89,9 +96,12 @@ export abstract class AIProviderAdapter {
     const taskInstructions: Record<typeof context.task, string> = {
       "requirement-analysis":
         "Analyze the user's requirements and create a design JSON representation.",
-      "ui-design": "Generate or modify UI designs based on the provided context.",
-      "code-export": "Generate Next.js code from a design JSON representation.",
-      preview: "Generate a preview of the design.",
+      "ui-design":
+        "Generate or modify UI designs based on the provided context.",
+      "code-export":
+        "Generate Next.js code from a design JSON representation.",
+      preview:
+        "Generate a preview of the design.",
     };
 
     return `You are an AI assistant for UI Studio, a website builder platform.
@@ -107,7 +117,11 @@ Design requirements:
 
 User requirements: ${context.requirements ?? "Not provided"}
 
-Design context: ${context.design ? JSON.stringify(context.design, null, 2) : "Not provided"}
+Design context: ${
+      context.design
+        ? JSON.stringify(context.design, null, 2)
+        : "Not provided"
+    }
 `;
   }
 
