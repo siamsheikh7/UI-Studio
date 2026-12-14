@@ -237,7 +237,7 @@ function EditorMockup() {
                 Styles
               </button>
               <button className="w-full flex items-center gap-2 rounded-md px-2 py-2 text-[8px] sm:text-[9px] text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900 transition-colors">
-                <SliderHorizontal className="h-3.5 w-3.5" strokeWidth={2} />
+                <SlidersHorizontal className="h-3.5 w-3.5" strokeWidth={2} />
                 Settings
               </button>
             </nav>
@@ -254,7 +254,7 @@ function EditorMockup() {
                   { icon: Palette, label: "Image" },
                   { icon: Sparkles, label: "Button" },
                   { icon: Code2, label: "Code" },
-                  { icon: SliderHorizontal, label: "Form" },
+                  { icon: SlidersHorizontal, label: "Form" }, 
                 ].map((item) => (
                   <button
                     key={item.label}

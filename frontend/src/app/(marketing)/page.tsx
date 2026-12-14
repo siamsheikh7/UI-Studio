@@ -119,7 +119,7 @@ function HeroArtwork() {
                 </div>
 
                 <span className="rounded-full bg-zinc-950 px-3 py-1.5 text-[8px] text-white">
-                  Let's talk ↗
+                  Let&apos;s talk
                 </span>
               </div>
 
