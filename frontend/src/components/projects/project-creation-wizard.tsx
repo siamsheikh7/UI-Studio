@@ -26,14 +26,17 @@ import { projectDraftStorageKey } from "@/lib/project-draft";
 import { Button } from "@/components/ui/button";
 import { Input, Textarea } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Toaster } from "@/components/ui/toast";
+import { toast } from "sonner";
+import { cn } from "@/lib/utils";
 
 const websiteTypes = [
-  { value: "landing", label: "Landing page", description: "A focused page that converts", icon: Globe2 },
-  { value: "portfolio", label: "Portfolio", description: "A showcase for your work", icon: Palette },
-  { value: "saas", label: "SaaS product", description: "A product or application site", icon: LayoutTemplate },
-  { value: "ecommerce", label: "Online store", description: "A considered shopping experience", icon: FileStack },
-  { value: "blog", label: "Publication", description: "Editorial and content-led", icon: FileStack },
-  { value: "other", label: "Something else", description: "A custom direction", icon: Sparkles },
+  { value: "landing", label: "Landing page", description: "A focused page that converts" },
+  { value: "portfolio", label: "Portfolio", description: "A showcase for your work" },
+  { value: "saas", label: "SaaS product", description: "A product or application site" },
+  { value: "ecommerce", label: "Online store", description: "A considered shopping experience" },
+  { value: "blog", label: "Publication", description: "Editorial and content-led" },
+  { value: "other", label: "Something else", description: "A custom direction" },
 ] as const;
 
 const styleOptions = [
@@ -96,6 +99,7 @@ const persistedFormSchema = z.object({
   prompt: z.string().max(6500).optional(),
   referenceUrl: z.string().max(2048).optional(),
 }).strict();
+
 type ProjectForm = z.infer<typeof projectFormSchema>;
 
 const defaultValues: ProjectForm = {
@@ -115,12 +119,12 @@ const defaultValues: ProjectForm = {
 };
 
 const steps = [
-  { title: "Project basics", description: "Name the idea and choose a website type." },
-  { title: "Audience & content", description: "Clarify who it is for and what it needs to do." },
-  { title: "Visual direction", description: "Set the character of the first design." },
-  { title: "Design preferences", description: "Choose a palette, typography, and layout." },
-  { title: "References", description: "Add optional context for your brief." },
-  { title: "Review & generate", description: "Check your direction before creating anything." },
+  { title: "Project information", description: "Name the idea and choose a website type." },
+  { title: "Website requirements", description: "Clarify who it is for and what it needs to do." },
+  { title: "Design preferences", description: "Set the character of the first design." },
+  { title: "References & assets", description: "Add optional context for your brief." },
+  { title: "Review", description: "Check your direction before creating anything." },
+  { title: "AI generation", description: "Submit your brief and generate the first draft." },
 ] as const;
 
 interface ApiProject {
@@ -171,7 +175,6 @@ export default function ProjectCreationWizard() {
     setError,
     setValue,
     reset,
-    trigger,
     control,
     formState: { errors },
   } = useForm<ProjectForm>({
@@ -201,7 +204,6 @@ export default function ProjectCreationWizard() {
           }
         }
       }
-
     } catch {
       setRequestError("Saved progress could not be restored. You can continue with a fresh brief.");
     } finally {
@@ -418,20 +420,21 @@ export default function ProjectCreationWizard() {
                     <Input id="project-name" {...register("name")} placeholder="e.g. Northline Studio" maxLength={120} className={errors.name ? "input-error" : undefined} aria-invalid={Boolean(errors.name)} aria-describedby={errors.name ? "project-name-error" : undefined} />
                     <FieldError id="project-name-error" message={errors.name?.message} />
                   </div>
+
                   <div className="space-y-2">
                     <Label htmlFor="project-description">A short project overview <span className="font-normal text-secondary-text">Optional</span></Label>
                     <Textarea id="project-description" {...register("description")} placeholder="A design studio building thoughtful brand and digital experiences." rows={3} maxLength={1200} className={`resize-y ${errors.description ? "input-error" : ""}`} aria-invalid={Boolean(errors.description)} aria-describedby={errors.description ? "project-description-error" : undefined} />
                     <FieldError id="project-description-error" message={errors.description?.message} />
                   </div>
+
                   <fieldset aria-invalid={Boolean(errors.websiteType)} aria-describedby={errors.websiteType ? "website-type-error" : undefined}>
                     <legend className="mb-3 text-[12px] font-medium">What kind of website is this?</legend>
                     <div className="grid gap-2 sm:grid-cols-2">
-                      {websiteTypes.map(({ value, label, description, icon: Icon }) => {
+                      {websiteTypes.map(({ value, label, description }) => {
                         const selected = values.websiteType === value;
                         return (
                           <label key={value} className={`relative flex min-h-[72px] cursor-pointer items-start gap-3 rounded-xl border p-3 transition-all focus-within:ring-2 focus-within:ring-ring ${selected ? "border-zinc-900 bg-zinc-50 ring-1 ring-zinc-900" : "border-border hover:border-zinc-400 hover:bg-zinc-50/60"}`}>
                             <input type="radio" value={value} className="sr-only" {...register("websiteType")} />
-                            <Icon className="mt-0.5 h-4 w-4 shrink-0 text-zinc-600" strokeWidth={1.8} />
                             <span className="min-w-0"><span className="block text-[11px] font-semibold">{label}</span><span className="mt-1 block text-[10px] leading-4 text-secondary-text">{description}</span></span>
                             {selected && <Check className="ml-auto h-3.5 w-3.5 shrink-0" />}
                           </label>
@@ -519,7 +522,7 @@ export default function ProjectCreationWizard() {
                     <div className="space-y-2">
                       <Label htmlFor="layout">Layout preference</Label>
                       <select id="layout" {...register("layout")} className="input-base h-10">
-                        {layoutOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+                        {layoutOptions.map((option) => <option key={option.value} value={option.label}>{option.label}</option>)}
                       </select>
                     </div>
                   </div>
@@ -540,11 +543,7 @@ export default function ProjectCreationWizard() {
                   <div className="rounded-xl border border-border bg-[#F6F6F5] p-4">
                     <p className="text-[11px] font-semibold">How references work today</p>
                     <p className="mt-1 text-[12px] leading-5 text-secondary-text">We include this URL as text in your generation brief. The service does not fetch or analyze the web page, and there is no screenshot or image upload yet.</p>
-                  </div>
-                  <div className="rounded-xl border border-dashed border-zinc-300 p-5 text-center">
-                    <span className="mx-auto grid h-9 w-9 place-items-center rounded-lg bg-secondary-background"><FileStack className="h-4 w-4" /></span>
-                    <p className="mt-3 text-[11px] font-medium">Image and screenshot upload</p>
-                    <p className="mt-1 text-[12px] text-secondary-text">Not available until storage and upload support is added.</p>
+                    <p className="text-[10px] text-secondary-text"><strong>Note:</strong> Image and screenshot upload is not currently supported. Please provide a reference URL if you have one.</p>
                   </div>
                 </div>
               )}
@@ -568,12 +567,32 @@ export default function ProjectCreationWizard() {
                   </div>
                 </div>
               )}
+
+              {step === 6 && (
+                <div>
+                  <div className="mb-5 rounded-xl bg-[#09090B] p-4 text-white">
+                    <p className="text-[10px] font-semibold uppercase tracking-[.14em] text-white/50">Generation in progress</p>
+                    <p className="mt-2 text-[13px] leading-6 text-white/70">Your design is being generated. This may take a few minutes.</p>
+                  </div>
+                  <div className="divide-y divide-border rounded-xl border border-border px-4">
+                    <ReviewRow label="Project" value={`${savedProject?.name || values.name || "Untitled"} · ${selectedWebsiteType?.label ?? "No type selected"}`} onEdit={() => setStep(0)} />
+                    <ReviewRow label="Goal & audience" value={`${values.websiteGoal || "No goal"}\nAudience: ${values.targetAudience || "Not specified"}\nPages: ${values.pages || "Not specified"}`} onEdit={() => setStep(1)} />
+                    <ReviewRow label="Creative brief" value={values.prompt || "No brief"} onEdit={() => setStep(1)} />
+                    <ReviewRow label="Visual direction" value={`${values.visualStyle || "No style"} · ${selectedPalette?.label ?? "Monochrome"} · ${values.typography || ""} · ${values.layout || ""}`} onEdit={() => setStep(2)} />
+                    <ReviewRow label="Reference" value={values.referenceUrl || "No reference URL"} onEdit={() => setStep(4)} />
+                  </div>
+                  <div className="mt-5 flex items-center gap-2 rounded-xl border border-border bg-secondary-background/60 p-4 text-[11px] text-secondary-text">
+                    <Loader2 className="h-4 w-4 animate-spin" strokeWidth={2} />
+                    <span>Generating design…</span>
+                  </div>
+                </div>
+              )}
             </motion.section>
           </AnimatePresence>
 
           {requestError && (
             <div role="alert" className="mt-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-[11px] leading-5 text-red-800">
-              <p className="font-semibold">We couldn’t complete that request.</p>
+              <p className="font-semibold">We couldn't complete that request.</p>
               <p className="mt-1">{requestError}</p>
               {savedProject && (
                 <Link href={`/projects/${encodeURIComponent(savedProject.id)}`} className="mt-2 inline-flex items-center gap-1 font-semibold underline underline-offset-2">
@@ -603,8 +622,8 @@ export default function ProjectCreationWizard() {
                 <Sparkles className="h-4 w-4" /> {savedProject ? "Try generation again" : "Generate first draft"} <ArrowRight className="h-4 w-4" />
               </Button>
             )}
-          </div>
         </form>
+      </div>
 
         <aside className="space-y-4 lg:sticky lg:top-[92px]">
           <div className="overflow-hidden rounded-2xl border border-border bg-surface-elevated">
@@ -620,18 +639,18 @@ export default function ProjectCreationWizard() {
                 "You can return to the project if generation fails.",
               ].map((text) => <div key={text} className="flex items-start gap-2.5 text-[12px] leading-5 text-secondary-text"><Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-foreground" /><span>{text}</span></div>)}
             </div>
-          </div>
-          <div className="rounded-xl border border-border bg-surface-elevated p-4">
-            <p className="text-[9px] font-semibold uppercase tracking-[.13em] text-secondary-text">Your direction so far</p>
-            <p className="mt-2 truncate text-[14px] font-medium">{values.name || "Untitled project"}</p>
-            <p className="mt-1 text-[12px] text-secondary-text">{selectedWebsiteType?.label ?? "Choose a website type"}</p>
-            <div className="mt-3 flex items-center gap-1.5">
-              {(selectedPalette?.colors ?? paletteOptions[0].colors).map((color) => <span key={color} style={{ backgroundColor: color }} className="h-5 flex-1 rounded border border-zinc-200" />)}
+            <div className="rounded-xl border border-border bg-surface-elevated p-4">
+              <p className="px-1 text-[12px] leading-6 text-secondary-text">Your direction so far</p>
+              <p className="mt-2 truncate text-[14px] font-medium">{values.name || "Untitled project"}</p>
+              <p className="mt-1 text-[12px] text-secondary-text">{selectedWebsiteType?.label ?? "Choose a website type"}</p>
+              <div className="mt-3 flex items-center gap-1.5">
+                {(selectedPalette?.colors ?? paletteOptions[0].colors).map((color) => <span key={color} style={{ backgroundColor: color }} className="h-5 flex-1 rounded border border-zinc-200" />)}
+              </div>
             </div>
-          </div>
-          <p className="px-1 text-[12px] leading-6 text-secondary-text">AI calls use your server-configured cloud provider. No website is marked ready until the backend confirms a valid design.</p>
-        </aside>
-      </div>
+            <p className="px-1 text-[12px] leading-6 text-secondary-text">AI calls use your server-configured cloud provider. No website is marked ready until the backend confirms a valid design.</p>
+          </aside>
+        </div>
+      </form>
     </div>
   );
 }
