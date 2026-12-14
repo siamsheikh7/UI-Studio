@@ -13,103 +13,216 @@ import {
   FinalCTA,
   TrustBar,
 } from "@/components/marketing/marketing-sections";
+import { HeroSection } from "@/components/landing/hero-section";
+
 
 function HeroArtwork() {
   return (
-    <div className="relative mx-auto w-full max-w-[570px] animate-in-delayed">
-      <div aria-hidden="true" className="absolute -inset-8 rounded-[40%] bg-zinc-100/80 blur-3xl" />
-      <div className="relative overflow-hidden rounded-[22px] border border-zinc-300/70 bg-white shadow-[0_32px_100px_rgba(9,9,11,.12)]">
-        <div className="flex h-12 items-center justify-between border-b border-border px-4">
-          <div className="flex items-center gap-1.5" aria-hidden="true"><span className="h-2 w-2 rounded-full bg-zinc-200" /><span className="h-2 w-2 rounded-full bg-zinc-200" /><span className="h-2 w-2 rounded-full bg-zinc-200" /></div>
-          <span className="rounded-md bg-secondary-background px-3 py-1 text-[9px] text-secondary-text">northline.studio / concept</span>
-          <span className="w-8" />
+    <div className="relative mx-auto w-full max-w-[650px]">
+      {/* Background glow */}
+      <div className="absolute -inset-8 rounded-full bg-zinc-200/70 blur-[90px]" />
+
+      {/* Main editor window */}
+      <div className="relative overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-[0_35px_100px_rgba(0,0,0,0.16)]">
+
+        {/* Browser top bar */}
+        <div className="flex h-12 items-center justify-between border-b border-zinc-200 px-4">
+          <div className="flex items-center gap-1.5">
+            <span className="h-2.5 w-2.5 rounded-full bg-red-400" />
+            <span className="h-2.5 w-2.5 rounded-full bg-yellow-400" />
+            <span className="h-2.5 w-2.5 rounded-full bg-green-400" />
+          </div>
+
+          <div className="rounded-md bg-zinc-100 px-5 py-1.5 text-[10px] text-zinc-500">
+            app.uistudio.ai / editor
+          </div>
+
+          <Sparkles className="h-4 w-4 text-zinc-500" />
         </div>
-        <div className="grid min-h-[350px] grid-cols-[104px_1fr] sm:min-h-[410px] sm:grid-cols-[138px_1fr]">
-          <aside className="border-r border-border bg-zinc-50/80 p-3 sm:p-4">
-            <div className="mb-6 flex items-center gap-2"><span className="h-5 w-5 rounded-md bg-zinc-900" /><span className="h-1.5 w-12 rounded bg-zinc-300" /></div>
-            <p className="mb-3 text-[8px] font-semibold uppercase tracking-widest text-zinc-400">Structure</p>
-            {["Navigation", "Hero", "Services", "Selected work", "Contact"].map((item, index) => (
-              <div key={item} className={`mb-1.5 flex items-center gap-2 rounded-md px-2 py-2 text-[8px] ${index === 1 ? "bg-zinc-900 text-white" : "text-zinc-500"}`}>
-                <span className={`h-1.5 w-1.5 rounded-sm ${index === 1 ? "bg-white/70" : "bg-zinc-300"}`} />{item}
+
+        {/* Editor layout */}
+        <div className="grid min-h-[390px] grid-cols-[105px_1fr] sm:grid-cols-[145px_1fr]">
+
+          {/* Left sidebar */}
+          <aside className="border-r border-zinc-200 bg-zinc-50 p-3 sm:p-4">
+            <div className="mb-7 flex items-center gap-2">
+              <div className="grid h-7 w-7 place-items-center rounded-lg bg-zinc-950 text-white">
+                <Sparkles className="h-3.5 w-3.5" />
+              </div>
+              <span className="hidden text-xs font-semibold sm:block">UI Studio</span>
+            </div>
+
+            <p className="mb-3 text-[8px] font-semibold uppercase tracking-widest text-zinc-400">
+              Layers
+            </p>
+
+            {["Navbar", "Hero", "Features", "Gallery", "Footer"].map((item) => (
+              <div
+                key={item}
+                className={`mb-1.5 flex items-center gap-2 rounded-md px-2 py-2 text-[9px] ${
+                  item === "Hero"
+                    ? "bg-zinc-950 text-white"
+                    : "text-zinc-500 hover:bg-zinc-100"
+                }`}
+              >
+                <span className="h-1.5 w-1.5 rounded-sm bg-current opacity-60" />
+                {item}
               </div>
             ))}
-            <div className="mt-7 rounded-lg border border-dashed border-zinc-300 p-2 text-[8px] text-zinc-400">+ Add a section</div>
-          </aside>
-          <div className="min-w-0 p-3 sm:p-5">
-            <div className="flex items-center justify-between border-b border-zinc-100 pb-3">
-              <span className="text-[8px] text-zinc-400">northline.studio</span>
-              <div className="flex items-center gap-3"><span className="h-1 w-6 rounded bg-zinc-200" /><span className="h-1 w-6 rounded bg-zinc-200" /><span className="h-4 w-12 rounded bg-zinc-900" /></div>
+
+            <div className="mt-6 rounded-lg border border-dashed border-zinc-300 px-2 py-3 text-center text-[9px] text-zinc-400">
+              + Add section
             </div>
-            <div className="relative mt-3 min-h-[285px] overflow-hidden rounded-md bg-[#F0EFEC] p-5 sm:min-h-[325px] sm:p-8">
-              <div className="absolute right-0 top-0 h-full w-[48%] bg-[linear-gradient(135deg,#d9d7d1,#b7b5af_45%,#e9e8e4)]" />
-              <div className="absolute right-[9%] top-[17%] h-[68%] w-[33%] rotate-[7deg] rounded-t-[48%] bg-zinc-800 shadow-[0_18px_32px_rgba(0,0,0,.12)]" />
-              <div className="absolute right-[15%] top-[25%] h-[58%] w-[21%] rotate-[7deg] rounded-t-[48%] bg-zinc-500" />
-              <div className="relative z-10 max-w-[58%]">
-                <span className="text-[7px] font-medium uppercase tracking-[.2em] text-zinc-500">Independent design studio</span>
-                <h2 className="mt-5 text-[clamp(1.25rem,3vw,2.4rem)] font-medium leading-[1.02] tracking-[-.06em]">Form follows<br />feeling.</h2>
-                <p className="mt-3 max-w-[150px] text-[8px] leading-4 text-zinc-500">Brand and digital experiences for a more considered world.</p>
-                <span className="mt-5 inline-flex items-center gap-1.5 rounded bg-zinc-900 px-2.5 py-1.5 text-[7px] text-white">Explore our work <ArrowRight className="h-2.5 w-2.5" /></span>
+
+            <div className="mt-8 border-t border-zinc-200 pt-4">
+              <p className="text-[8px] font-semibold uppercase tracking-widest text-zinc-400">
+                AI Assistant
+              </p>
+              <div className="mt-3 rounded-lg bg-white p-2 text-[8px] leading-4 text-zinc-500 shadow-sm">
+                Refine this section with AI...
               </div>
-              <div className="absolute bottom-3 left-5 right-5 flex items-center justify-between border-t border-zinc-400/30 pt-2 text-[7px] text-zinc-500"><span>Independent by nature</span><span>Visual concept</span></div>
             </div>
-            <div className="mt-3 flex items-center justify-between text-[8px] text-zinc-400">
-              <span>Design output · concept preview</span>
-              <span className="inline-flex items-center gap-1"><span className="h-1.5 w-1.5 rounded-full bg-zinc-800" /> Illustrative</span>
+          </aside>
+
+          {/* Website preview area */}
+          <div className="min-w-0 bg-white p-3 sm:p-5">
+
+            {/* Preview toolbar */}
+            <div className="mb-4 flex items-center justify-between border-b border-zinc-100 pb-3">
+              <span className="text-[9px] font-medium text-zinc-500">
+                Live Preview
+              </span>
+
+              <div className="flex items-center gap-2">
+                <span className="rounded bg-zinc-100 px-2 py-1 text-[8px] text-zinc-500">
+                  Desktop
+                </span>
+                <span className="rounded bg-zinc-950 px-2 py-1 text-[8px] text-white">
+                  Preview
+                </span>
+              </div>
+            </div>
+
+            {/* Generated website preview */}
+            <div className="relative min-h-[310px] overflow-hidden bg-[#F0EFEC] sm:min-h-[340px]">
+
+              {/* Website navbar */}
+              <div className="relative z-10 flex items-center justify-between border-b border-black/10 px-4 py-3 sm:px-6">
+                <span className="text-[10px] font-bold tracking-tight text-zinc-900">
+                  NORTHLINE<span className="text-zinc-400">.</span>
+                </span>
+
+                <div className="hidden items-center gap-4 text-[8px] text-zinc-600 sm:flex">
+                  <span>Studio</span>
+                  <span>Our Work</span>
+                  <span>About</span>
+                </div>
+
+                <span className="rounded-full bg-zinc-950 px-3 py-1.5 text-[8px] text-white">
+                  Let's talk ↗
+                </span>
+              </div>
+
+              {/* Hero content */}
+              <div className="relative z-10 grid min-h-[265px] grid-cols-[1fr_.8fr] items-center px-4 py-6 sm:px-6">
+                <div className="relative z-20">
+                  <span className="text-[7px] font-semibold uppercase tracking-[.2em] text-zinc-500 sm:text-[8px]">
+                    Independent creative studio
+                  </span>
+
+                  <h2 className="mt-4 text-[clamp(1.5rem,3.5vw,3rem)] font-medium leading-[.95] tracking-[-.07em] text-zinc-950">
+                    Design that
+                    <br />
+                    makes you
+                    <br />
+                    <span className="font-serif italic font-normal">
+                      feel something.
+                    </span>
+                  </h2>
+
+                  <p className="mt-4 max-w-[180px] text-[8px] leading-4 text-zinc-600 sm:text-[9px]">
+                    We build meaningful digital experiences for ambitious brands.
+                  </p>
+
+                  <span className="mt-5 inline-flex items-center gap-2 rounded-full bg-zinc-950 px-3 py-2 text-[8px] text-white">
+                    Explore our work <ArrowRight className="h-3 w-3" />
+                  </span>
+                </div>
+
+                {/* Visual composition */}
+                <div className="relative ml-auto h-[190px] w-full max-w-[190px] sm:h-[225px] sm:max-w-[220px]">
+                  <div className="absolute right-0 top-0 h-[88%] w-[85%] rounded-t-full bg-[#C9C5BC]" />
+                  <div className="absolute right-[12%] top-[10%] h-[76%] w-[65%] rounded-t-full bg-[#A29D92]" />
+                  <div className="absolute right-[25%] top-[20%] h-[65%] w-[42%] rounded-t-full bg-[#34332F]" />
+                  <div className="absolute bottom-0 right-[5%] h-[28%] w-[90%] rounded-t-full bg-[#D9D5CC]" />
+                </div>
+              </div>
+
+              {/* Bottom label */}
+              <div className="absolute bottom-0 left-0 right-0 flex justify-between border-t border-black/10 px-4 py-2 text-[7px] text-zinc-500 sm:px-6">
+                <span>Creative direction / 2026</span>
+                <span>01 — 04</span>
+              </div>
+            </div>
+
+            {/* Preview footer */}
+            <div className="mt-3 flex items-center justify-between">
+              <span className="text-[8px] text-zinc-400">
+                Generated website preview
+              </span>
+              <span className="flex items-center gap-1.5 text-[8px] text-zinc-500">
+                <span className="h-1.5 w-1.5 rounded-full bg-green-500" />
+                Design ready
+              </span>
             </div>
           </div>
         </div>
       </div>
-      <div className="absolute -bottom-5 -left-3 hidden items-center gap-2 rounded-xl border border-border bg-white px-3 py-2.5 shadow-lg sm:flex">
-        <span className="grid h-7 w-7 place-items-center rounded-lg bg-zinc-900 text-white"><Sparkles className="h-3.5 w-3.5" /></span>
-        <span><span className="block text-[9px] font-semibold">Brief understood</span><span className="mt-0.5 block text-[8px] text-secondary-text">Your direction, made tangible</span></span>
+
+      {/* Floating AI card */}
+      <div className="absolute -bottom-5 -left-3 hidden items-center gap-3 rounded-xl border border-zinc-200 bg-white p-3 shadow-xl sm:flex">
+        <div className="grid h-9 w-9 place-items-center rounded-lg bg-zinc-950 text-white">
+          <Sparkles className="h-4 w-4" />
+        </div>
+        <div>
+          <p className="text-[10px] font-semibold text-zinc-900">
+            AI design generated
+          </p>
+          <p className="mt-1 text-[9px] text-zinc-400">
+            Your idea, transformed.
+          </p>
+        </div>
       </div>
-      <div className="absolute -right-2 top-10 hidden items-center gap-2 rounded-xl border border-border bg-white px-3 py-2 shadow-lg md:flex">
-        <FileStack className="h-4 w-4 text-zinc-600" />
-        <span className="text-[9px] font-medium">One structured design</span>
+
+      {/* Floating validation card */}
+      <div className="absolute -right-3 top-16 hidden items-center gap-2 rounded-xl border border-zinc-200 bg-white px-3 py-2.5 shadow-xl md:flex">
+        <span className="grid h-7 w-7 place-items-center rounded-full bg-zinc-100">
+          <Check className="h-4 w-4 text-zinc-900" />
+        </span>
+        <div>
+          <p className="text-[9px] font-semibold text-zinc-900">
+            Schema validated
+          </p>
+          <p className="text-[8px] text-zinc-400">Ready for preview</p>
+        </div>
       </div>
     </div>
   );
 }
 
+
 export default function HomePage() {
   return (
     <main className="min-h-screen overflow-hidden bg-background text-foreground">
-      <section className="relative mx-auto grid max-w-[1320px] items-center gap-12 px-5 pb-20 pt-16 sm:px-8 sm:pb-28 sm:pt-24 lg:grid-cols-[1.05fr_.95fr] lg:gap-16 lg:pt-28">
-        <div className="relative z-10 animate-in">
-          <p className="inline-flex items-center gap-2 rounded-full border border-border bg-white px-3 py-1.5 text-[10px] font-medium tracking-wide text-secondary-text">
-            <span className="h-1.5 w-1.5 rounded-full bg-zinc-900" />
-            A considered way to start building
-          </p>
-          <h1 className="mt-7 max-w-[680px] text-[clamp(3rem,7vw,6.1rem)] font-medium leading-[.99] tracking-[-.075em]">
-            Transform your ideas into{" "}
-            <span className="font-serif italic font-normal">beautiful websites</span>
-          </h1>
-          <p className="mt-6 max-w-[540px] text-[14px] leading-7 text-secondary-text sm:text-[15px]">
-            Turn a clear creative brief into a validated website design foundation. Shape the direction, generate structured design data, and keep each project organized in one workspace.
-          </p>
-          <div className="mt-8 flex flex-wrap items-center gap-3">
-            <Link href="/register" className="inline-flex h-11 items-center gap-2 rounded-lg bg-primary px-5 text-[12px] font-medium text-primary-foreground transition-all hover:-translate-y-0.5 hover:bg-primary-hover">
-              Start Building <ArrowRight className="h-4 w-4" />
-            </Link>
-            <Link href="/product" className="inline-flex h-11 items-center gap-2 rounded-lg border border-border bg-white px-4 text-[12px] font-medium transition-colors hover:bg-secondary-background">
-              Explore the product <ArrowDown className="h-3.5 w-3.5" />
-            </Link>
-          </div>
-          <div className="mt-8 flex flex-wrap gap-x-5 gap-y-2 text-[10px] text-secondary-text">
-            <span className="inline-flex items-center gap-1.5"><Check className="h-3.5 w-3.5 text-foreground" /> Your brief stays yours</span>
-            <span className="inline-flex items-center gap-1.5"><Check className="h-3.5 w-3.5 text-foreground" /> Design output is validated</span>
-          </div>
-        </div>
-        <HeroArtwork />
-      </section>
+      <HeroSection />
 
       <TrustBar />
 
-      <section id="workspace" className="mx-auto grid max-w-[1320px] gap-10 px-5 py-14 sm:px-8 sm:py-20 lg:grid-cols-[.8fr_1.2fr] lg:items-center">
+      <section id="workspace" className="relative mx-auto grid max-w-[1440px] items-center gap-14 px-5 pb-24 pt-16 sm:px-8 sm:pb-32 sm:pt-24 lg:grid-cols-[1fr_1.05fr] lg:gap-16 lg:px-10 lg:pt-28">
         <div>
           <p className="text-[10px] font-semibold uppercase tracking-[.18em] text-secondary-text">A calmer workspace</p>
-          <h2 className="mt-4 max-w-md text-3xl font-medium leading-tight tracking-[-.05em] sm:text-[42px]">A good process makes room for good work.</h2>
-          <p className="mt-4 max-w-md text-[13px] leading-6 text-secondary-text">Create a project, write a brief, and keep the generated design alongside the decisions that shaped it.</p>
+          <h2 className="mt-7 max-w-[680px] text-[clamp(3.2rem,6.2vw,5.8rem)] font-medium leading-[.98] tracking-[-.075em]">A good process makes room for good work.</h2>
+          <p className="mt-7 max-w-[510px] text-[15px] leading-7 text-secondary-text sm:text-[17px] sm:leading-8">Create a project, write a brief, and keep the generated design alongside the decisions that shaped it.</p>
         </div>
         <div className="grid gap-3 sm:grid-cols-3">
           {[
