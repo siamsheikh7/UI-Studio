@@ -210,7 +210,7 @@ const designSchema = z.object({
 ## Error Handling
 
 - Transient provider failures (timeouts, network errors, HTTP 429, and HTTP 5xx) → Retry with capped exponential backoff, jitter, and Gemini `Retry-After` support. `AI_GENERATION_MAX_RETRIES` is limited to 0–2 retries.
-- Gemini HTTP 503 → If `GEMINI_FALLBACK_MODEL=gemini-3.8-flash` is configured, one fallback to that verified Gemini model is permitted within the same retry limit. No automatic fallback occurs for authentication, permission, invalid-request, or unsupported-model errors.
+- Gemini transient failures → Configure the ordered `GEMINI_FALLBACK_MODELS` list with up to two verified model IDs (for example, `gemini-3.8-flash,gemini-3.6-flash`). Each distinct model is tried at most once per generation within the existing 0–2 retry budget; repeated model IDs and the primary model are skipped. The legacy `GEMINI_FALLBACK_MODEL` setting remains supported when the list is empty. No fallback occurs for authentication, permission, invalid-request, or unsupported-model errors.
 - Provider errors → Internal logs include provider/model, attempt, HTTP status, provider code, and retry delay; credentials are redacted and provider details are not returned to clients.
 - Schema validation failures → Self-healing agent attempts fix
 - Token limits → Chunk and process incrementally

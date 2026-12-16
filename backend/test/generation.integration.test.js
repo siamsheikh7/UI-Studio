@@ -43,8 +43,8 @@ const generationService = new ProjectGenerationService({
     }
     return new MockAIAdapter(provider, queuedResponses, providerCalls);
   },
-  geminiFallbackModel: "gemini-3.8-flash",
-  maxRetries: 1,
+  geminiFallbackModels: ["gemini-3.8-flash", "gemini-3.6-flash"],
+  maxRetries: 2,
   random: () => 0.5,
   retrySleep: async (delayMs) => {
     retryDelays.push(delayMs);
@@ -377,6 +377,10 @@ test("authenticated synchronous AI generation and persisted history", async (t) 
   });
 
   await t.test("does not retry Gemini 400 or 401 failures", async () => {
+    configuredProvider = {
+      provider: "gemini",
+      model: "gemini-3.5-flash-lite",
+    };
     for (const [status, code, key] of [
       [400, "INVALID_ARGUMENT", "gemini-invalid-request"],
       [401, "UNAUTHENTICATED", "gemini-invalid-key"],
@@ -402,6 +406,32 @@ test("authenticated synchronous AI generation and persisted history", async (t) 
         }
       );
       assert.equal(providerCalls.length, callsBefore + 1);
+      assert.equal(providerCalls.at(-1).model, "gemini-3.5-flash-lite");
+    }
+    configuredProvider = { provider: "openai", model: "mock-model" };
+  });
+
+  await t.test("uses the configured primary Gemini model when it succeeds", async () => {
+    configuredProvider = {
+      provider: "gemini",
+      model: "gemini-3.5-flash-lite",
+    };
+    const callsBefore = providerCalls.length;
+    queuedResponses.push(successResponse(makeDesign("Primary Model Design")));
+
+    try {
+      const result = await generationService.generateForProject(
+        owner.user.id,
+        project.id,
+        { requirements, preferences },
+        "gemini-primary-success"
+      );
+      assert.equal(result.generation.model, "gemini-3.5-flash-lite");
+      assert.equal(result.generation.attemptCount, 1);
+      assert.equal(providerCalls.length, callsBefore + 1);
+      assert.equal(providerCalls.at(-1).model, "gemini-3.5-flash-lite");
+    } finally {
+      configuredProvider = { provider: "openai", model: "mock-model" };
     }
   });
 
@@ -431,6 +461,67 @@ test("authenticated synchronous AI generation and persisted history", async (t) 
       assert.equal(providerCalls.length, callsBefore + 2);
       assert.equal(providerCalls.at(-2).model, "gemini-3.5-flash-lite");
       assert.equal(providerCalls.at(-1).model, "gemini-3.8-flash");
+      assert.equal(
+        providerCalls.at(-2).prompt,
+        providerCalls.at(-1).prompt
+      );
+      assert.equal(
+        providerCalls.at(-2).systemPrompt,
+        providerCalls.at(-1).systemPrompt
+      );
+      assert.equal(
+        providerCalls.at(-2).responseFormat,
+        providerCalls.at(-1).responseFormat
+      );
+    } finally {
+      configuredProvider = { provider: "openai", model: "mock-model" };
+    }
+  });
+
+  await t.test("fails after each configured Gemini model has been tried once", async () => {
+    configuredProvider = {
+      provider: "gemini",
+      model: "gemini-3.5-flash-lite",
+    };
+    const projectBefore = await Project.findById(project.id).lean();
+    const callsBefore = providerCalls.length;
+    queuedResponses.push(
+      failureResponse(503, "UNAVAILABLE", "primary busy"),
+      failureResponse(503, "UNAVAILABLE", "first fallback busy"),
+      failureResponse(503, "UNAVAILABLE", "second fallback busy")
+    );
+
+    try {
+      await assert.rejects(
+        generationService.generateForProject(
+          owner.user.id,
+          project.id,
+          { requirements, preferences },
+          "gemini-all-models-failed"
+        ),
+        (error) => {
+          assert.equal(error.statusCode, 503);
+          return true;
+        }
+      );
+      assert.equal(providerCalls.length, callsBefore + 3);
+      assert.deepEqual(
+        providerCalls.slice(-3).map((call) => call.model),
+        [
+          "gemini-3.5-flash-lite",
+          "gemini-3.8-flash",
+          "gemini-3.6-flash",
+        ]
+      );
+      const failedGeneration = await Generation.findOne({
+        projectId: project.id,
+        idempotencyKey: "gemini-all-models-failed",
+      }).exec();
+      assert.equal(failedGeneration.status, "failed");
+      assert.equal(failedGeneration.attemptCount, 3);
+      assert.equal(failedGeneration.model, "gemini-3.6-flash");
+      const projectAfter = await Project.findById(project.id).lean();
+      assert.deepEqual(projectAfter.design, projectBefore.design);
     } finally {
       configuredProvider = { provider: "openai", model: "mock-model" };
     }
@@ -442,6 +533,7 @@ test("authenticated synchronous AI generation and persisted history", async (t) 
     const callsBefore = providerCalls.length;
     queuedResponses.push(
       failureResponse(503, "UNAVAILABLE", "primary busy"),
+      failureResponse(503, "UNAVAILABLE", "still busy"),
       failureResponse(503, "UNAVAILABLE", "still busy")
     );
 
@@ -454,12 +546,12 @@ test("authenticated synchronous AI generation and persisted history", async (t) 
     assert.equal(response.status, 503);
     const payload = await response.json();
     assert.equal(payload.errors.status, "failed");
-    assert.equal(providerCalls.length, callsBefore + 2);
+    assert.equal(providerCalls.length, callsBefore + 3);
     const failedGeneration = await Generation.findById(
       payload.errors.generationId
     ).exec();
     assert.equal(failedGeneration.status, "failed");
-    assert.equal(failedGeneration.attemptCount, 2);
+    assert.equal(failedGeneration.attemptCount, 3);
 
     const projectAfter = await Project.findById(project.id).lean();
     assert.deepEqual(projectAfter.design, projectBefore.design);
@@ -472,11 +564,15 @@ test("authenticated synchronous AI generation and persisted history", async (t) 
       body: { requirements, preferences },
     });
     assert.equal(replay.status, 409);
-    assert.equal(providerCalls.length, callsBefore + 2);
+    assert.equal(providerCalls.length, callsBefore + 3);
   });
 
   await t.test("persists terminal invalid-output failures and provider setup errors", async () => {
-    queuedResponses.push(invalidDesignResponse(), invalidDesignResponse());
+    queuedResponses.push(
+      invalidDesignResponse(),
+      invalidDesignResponse(),
+      invalidDesignResponse()
+    );
     const invalidOutput = await request(generationPath, {
       method: "POST",
       token: owner.accessToken,
@@ -514,7 +610,7 @@ test("authenticated synchronous AI generation and persisted history", async (t) 
     const history = await request(generationPath, { token: owner.accessToken });
     assert.equal(history.status, 200);
     const historyPayload = await history.json();
-    assert.equal(historyPayload.pagination.total, 14);
+    assert.equal(historyPayload.pagination.total, 16);
     assert.ok(
       historyPayload.data.every((generation) => generation.design === undefined)
     );

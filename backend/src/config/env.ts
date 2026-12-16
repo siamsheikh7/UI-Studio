@@ -1,6 +1,11 @@
 import "dotenv/config";
 import { z } from "zod";
 
+const verifiedGeminiFallbackModels = [
+  "gemini-3.8-flash",
+  "gemini-3.6-flash",
+] as const;
+
 const duration = (maximumSeconds: number) =>
   z
     .string()
@@ -57,8 +62,24 @@ const environmentSchema = z.object({
     .string()
     .optional()
     .transform((value) => (value?.trim() ? value.trim() : undefined)),
+  GEMINI_FALLBACK_MODELS: z
+    .string()
+    .optional()
+    .transform((value) =>
+      value
+        ? value
+            .split(",")
+            .map((model) => model.trim())
+            .filter(Boolean)
+        : []
+    )
+    .pipe(
+      z
+        .array(z.enum(verifiedGeminiFallbackModels))
+        .max(verifiedGeminiFallbackModels.length)
+    ),
   GEMINI_FALLBACK_MODEL: z
-    .enum(["gemini-3.8-flash"])
+    .enum(verifiedGeminiFallbackModels)
     .optional(),
   ANTHROPIC_MODEL: z
     .string()

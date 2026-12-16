@@ -48,6 +48,7 @@ interface GenerationServiceDependencies {
   providerMetadata?: () => AIProviderMetadata;
   maxRetries?: number;
   geminiFallbackModel?: string;
+  geminiFallbackModels?: string[];
   retrySleep?: (delayMs: number) => Promise<void>;
   random?: () => number;
 }
@@ -120,7 +121,7 @@ export class ProjectGenerationService {
   private readonly providerFactory: ProviderFactory;
   private readonly providerMetadata: () => AIProviderMetadata;
   private readonly maxRetries: number;
-  private readonly geminiFallbackModel: string | undefined;
+  private readonly geminiFallbackModels: string[];
   private readonly retrySleep: (delayMs: number) => Promise<void>;
   private readonly random: () => number;
 
@@ -133,8 +134,19 @@ export class ProjectGenerationService {
 
     this.maxRetries =
       dependencies.maxRetries ?? env.AI_GENERATION_MAX_RETRIES;
-    this.geminiFallbackModel =
+    const configuredFallbackModels =
+      dependencies.geminiFallbackModels ?? env.GEMINI_FALLBACK_MODELS;
+    const legacyFallbackModel =
       dependencies.geminiFallbackModel ?? env.GEMINI_FALLBACK_MODEL;
+    this.geminiFallbackModels = [
+      ...new Set(
+        configuredFallbackModels.length > 0
+          ? configuredFallbackModels
+          : legacyFallbackModel
+            ? [legacyFallbackModel]
+            : []
+      ),
+    ];
     this.retrySleep =
       dependencies.retrySleep ??
       ((delayMs) =>
@@ -684,12 +696,15 @@ Do not include explanations outside JSON.`;
 
     let repairInstruction = "";
     let activeModel = metadata.model;
-    let fallbackUsed = false;
-    const fallbackModel =
-      metadata.provider === "gemini" &&
-      this.geminiFallbackModel !== metadata.model
-        ? this.geminiFallbackModel
-        : undefined;
+    const modelChain = [
+      metadata.model,
+      ...(metadata.provider === "gemini"
+        ? this.geminiFallbackModels
+        : []),
+    ].filter(
+      (model, index, models) =>
+        model.trim().length > 0 && models.indexOf(model) === index
+    );
 
     let lastFailure: FailureInfo = {
       code: "invalid_design_output",
@@ -757,19 +772,20 @@ Do not include explanations outside JSON.`;
           "AI provider request failed"
         );
 
+        const nextModel = getNextFallbackModelForFailure({
+          provider: metadata.provider,
+          failure,
+          modelChain,
+          currentModel: activeModel,
+        });
+        const hasConfiguredFallbacks = modelChain.length > 1;
         if (
           failure.retryable &&
-          attempt <= this.maxRetries
+          attempt <= this.maxRetries &&
+          (!hasConfiguredFallbacks || nextModel)
         ) {
           lastFailure = failure;
-          const nextModel = getFallbackModelForFailure({
-            provider: metadata.provider,
-            failure,
-            fallbackModel,
-            fallbackUsed,
-          });
           if (nextModel) {
-            fallbackUsed = true;
             activeModel = nextModel;
             onModelChange(activeModel);
           }
@@ -820,19 +836,20 @@ Do not include explanations outside JSON.`;
           "AI provider returned an unsuccessful response"
         );
 
+        const nextModel = getNextFallbackModelForFailure({
+          provider: metadata.provider,
+          failure,
+          modelChain,
+          currentModel: activeModel,
+        });
+        const hasConfiguredFallbacks = modelChain.length > 1;
         if (
           failure.retryable &&
-          attempt <= this.maxRetries
+          attempt <= this.maxRetries &&
+          (!hasConfiguredFallbacks || nextModel)
         ) {
           lastFailure = failure;
-          const nextModel = getFallbackModelForFailure({
-            provider: metadata.provider,
-            failure,
-            fallbackModel,
-            fallbackUsed,
-          });
           if (nextModel) {
-            fallbackUsed = true;
             activeModel = nextModel;
             onModelChange(activeModel);
           }
@@ -1530,22 +1547,19 @@ function classifyProviderError(
   };
 }
 
-function getFallbackModelForFailure(options: {
+function getNextFallbackModelForFailure(options: {
   provider: AIProvider;
   failure: FailureInfo;
-  fallbackModel: string | undefined;
-  fallbackUsed: boolean;
+  modelChain: string[];
+  currentModel: string;
 }): string | undefined {
-  if (
-    options.provider === "gemini" &&
-    options.failure.retryable &&
-    options.failure.providerStatus === 503 &&
-    options.fallbackModel &&
-    !options.fallbackUsed
-  ) {
-    return options.fallbackModel;
+  if (options.provider !== "gemini" || !options.failure.retryable) {
+    return undefined;
   }
-  return undefined;
+  const currentIndex = options.modelChain.indexOf(options.currentModel);
+  return currentIndex >= 0
+    ? options.modelChain[currentIndex + 1]
+    : undefined;
 }
 
 function redactProviderMessage(message: string): string {
