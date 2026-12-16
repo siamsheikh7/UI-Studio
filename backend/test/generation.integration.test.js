@@ -326,7 +326,7 @@ test("authenticated synchronous AI generation and persisted history", async (t) 
     assert.equal(generation.status, "completed");
   });
 
-  await t.test("retries Gemini 503 and 429 with bounded backoff", async () => {
+  await t.test("retries transient 503 and 429 responses with bounded backoff", async () => {
     retryDelays.length = 0;
     queuedResponses.push(
       failureResponse(503, "UNAVAILABLE", "upstream busy"),
@@ -356,6 +356,24 @@ test("authenticated synchronous AI generation and persisted history", async (t) 
     );
     assert.equal(rateLimited.generation.attemptCount, 2);
     assert.equal(retryDelays[0], 2500);
+  });
+
+  await t.test("retries transient 500, 502, and 504 responses", async () => {
+    for (const status of [500, 502, 504]) {
+      const key = `transient-${status}`;
+      queuedResponses.push(
+        failureResponse(status, "TRANSIENT_ERROR", "temporary failure"),
+        successResponse(makeDesign(`Retry ${status} Design`))
+      );
+      const result = await generationService.generateForProject(
+        owner.user.id,
+        project.id,
+        { requirements, preferences },
+        key
+      );
+      assert.equal(result.generation.status, "completed");
+      assert.equal(result.generation.attemptCount, 2);
+    }
   });
 
   await t.test("does not retry Gemini 400 or 401 failures", async () => {
@@ -427,23 +445,18 @@ test("authenticated synchronous AI generation and persisted history", async (t) 
       failureResponse(503, "UNAVAILABLE", "still busy")
     );
 
-    let failureDetails;
-    await assert.rejects(
-      generationService.generateForProject(
-        owner.user.id,
-        project.id,
-        { requirements, preferences },
-        "gemini-503-exhausted"
-      ),
-      (error) => {
-        assert.equal(error.statusCode, 503);
-        failureDetails = error.details;
-        return true;
-      }
-    );
+    const response = await request(generationPath, {
+      method: "POST",
+      token: owner.accessToken,
+      idempotencyKey: "gemini-503-exhausted",
+      body: { requirements, preferences },
+    });
+    assert.equal(response.status, 503);
+    const payload = await response.json();
+    assert.equal(payload.errors.status, "failed");
     assert.equal(providerCalls.length, callsBefore + 2);
     const failedGeneration = await Generation.findById(
-      failureDetails.generationId
+      payload.errors.generationId
     ).exec();
     assert.equal(failedGeneration.status, "failed");
     assert.equal(failedGeneration.attemptCount, 2);
@@ -452,15 +465,13 @@ test("authenticated synchronous AI generation and persisted history", async (t) 
     assert.deepEqual(projectAfter.design, projectBefore.design);
     assert.equal(projectAfter.status, "failed");
 
-    await assert.rejects(
-      generationService.generateForProject(
-        owner.user.id,
-        project.id,
-        { requirements, preferences },
-        "gemini-503-exhausted"
-      ),
-      (error) => error.statusCode === 409
-    );
+    const replay = await request(generationPath, {
+      method: "POST",
+      token: owner.accessToken,
+      idempotencyKey: "gemini-503-exhausted",
+      body: { requirements, preferences },
+    });
+    assert.equal(replay.status, 409);
     assert.equal(providerCalls.length, callsBefore + 2);
   });
 
@@ -503,7 +514,7 @@ test("authenticated synchronous AI generation and persisted history", async (t) 
     const history = await request(generationPath, { token: owner.accessToken });
     assert.equal(history.status, 200);
     const historyPayload = await history.json();
-    assert.equal(historyPayload.pagination.total, 11);
+    assert.equal(historyPayload.pagination.total, 14);
     assert.ok(
       historyPayload.data.every((generation) => generation.design === undefined)
     );

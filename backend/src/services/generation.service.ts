@@ -745,12 +745,14 @@ Do not include explanations outside JSON.`;
             provider: metadata.provider,
             model: failedModel,
             attempt,
-            status: failure.providerStatus,
-            providerErrorCode: failure.providerCode,
+            status: failure.providerStatus ?? null,
+            providerErrorCode: failure.providerCode ?? failure.code,
             retryAfterMs: failure.retryAfterMs,
             errorType: error instanceof Error ? error.name : typeof error,
             providerMessage:
-              error instanceof Error ? redactProviderMessage(error.message) : undefined,
+              error instanceof Error
+                ? redactProviderMessage(error.message)
+                : undefined,
           },
           "AI provider request failed"
         );
@@ -785,8 +787,8 @@ Do not include explanations outside JSON.`;
                 model: failedModel,
                 fallbackModel: nextModel,
                 attempt,
-                status: failure.providerStatus,
-                providerErrorCode: failure.providerCode,
+                status: failure.providerStatus ?? null,
+                providerErrorCode: failure.providerCode ?? failure.code,
               },
               "Falling back to configured Gemini model"
             );
@@ -808,7 +810,7 @@ Do not include explanations outside JSON.`;
             model: failedModel,
             attempt,
             errorType: response.error?.type,
-            providerErrorCode: response.error?.code,
+            providerErrorCode: failure.providerCode ?? failure.code,
             status: response.error?.status,
             retryAfterMs: response.error?.retryAfterMs,
             providerMessage: response.error?.message
@@ -848,8 +850,8 @@ Do not include explanations outside JSON.`;
                 model: failedModel,
                 fallbackModel: nextModel,
                 attempt,
-                status: failure.providerStatus,
-                providerErrorCode: failure.providerCode,
+                status: failure.providerStatus ?? null,
+                providerErrorCode: failure.providerCode ?? failure.code,
               },
               "Falling back to configured Gemini model"
             );
@@ -987,8 +989,8 @@ IMPORTANT:
         provider,
         model,
         attempt,
-        status: failure.providerStatus,
-        providerErrorCode: failure.providerCode,
+        status: failure.providerStatus ?? null,
+        providerErrorCode: failure.providerCode ?? failure.code,
         retryDelayMs: delayMs,
         ...(fallbackModel ? { fallbackModel } : {}),
       },
@@ -1361,7 +1363,7 @@ function classifyProviderResponse(
 
   return {
     ...classifyProviderError(
-    `${error?.type ?? ""} ${error?.code ?? ""} ${error?.message ?? ""}`,
+      `${error?.type ?? ""} ${error?.code ?? ""} ${error?.message ?? ""}`,
       error?.status
     ),
     ...(error?.status !== undefined
@@ -1386,27 +1388,27 @@ function classifyProviderException(
 
     const status =
       typeof apiError.status === "number"
-      ? apiError.status
-      : undefined;
+        ? apiError.status
+        : undefined;
     const code =
       typeof apiError.code === "string" ||
       typeof apiError.code === "number"
-      ? String(apiError.code)
-      : undefined;
+        ? String(apiError.code)
+        : undefined;
 
     return {
       ...classifyProviderError(
-      `${error.name} ${error.message} ${
+        `${error.name} ${error.message} ${
         code ?? ""
-      }`,
-      status
+        }`,
+        status
       ),
       ...(status !== undefined ? { providerStatus: status } : {}),
       ...(code ? { providerCode: code } : {}),
       ...(typeof apiError.retryAfterMs === "number" &&
       Number.isFinite(apiError.retryAfterMs)
-      ? { retryAfterMs: Math.max(0, apiError.retryAfterMs) }
-      : {}),
+        ? { retryAfterMs: Math.max(0, apiError.retryAfterMs) }
+        : {}),
     };
   }
 
@@ -1419,7 +1421,10 @@ function classifyProviderError(
 ): FailureInfo {
   const normalized = details.toLowerCase();
 
-  if (status === 401 || /unauthenticated|invalid api key/.test(normalized)) {
+  if (
+    status === 401 ||
+    /unauthenticated|invalid api key/.test(normalized)
+  ) {
     return {
       code: "provider_authentication_failed",
       message:
@@ -1429,7 +1434,10 @@ function classifyProviderError(
     };
   }
 
-  if (status === 403 || /permission_denied|permission denied/.test(normalized)) {
+  if (
+    status === 403 ||
+    /permission_denied|permission denied/.test(normalized)
+  ) {
     return {
       code: "provider_permission_denied",
       message: "Gemini API access was denied.",
@@ -1438,7 +1446,10 @@ function classifyProviderError(
     };
   }
 
-  if (status === 404 || /model_not_found|model not found|unsupported model/.test(normalized)) {
+  if (
+    status === 404 ||
+    /model_not_found|model not found|unsupported model/.test(normalized)
+  ) {
     return {
       code: "provider_model_not_found",
       message:
@@ -1448,7 +1459,11 @@ function classifyProviderError(
     };
   }
 
-  if (status === 400 || status === 422 || /invalid_argument|malformed request/.test(normalized)) {
+  if (
+    status === 400 ||
+    status === 422 ||
+    /invalid_argument|malformed request/.test(normalized)
+  ) {
     return {
       code: "provider_invalid_request",
       message:
