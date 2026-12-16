@@ -57,6 +57,9 @@ const environmentSchema = z.object({
     .string()
     .optional()
     .transform((value) => (value?.trim() ? value.trim() : undefined)),
+  GEMINI_FALLBACK_MODEL: z
+    .enum(["gemini-3.8-flash"])
+    .optional(),
   ANTHROPIC_MODEL: z
     .string()
     .optional()

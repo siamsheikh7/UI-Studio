@@ -14,34 +14,191 @@ export type GeminiConfig = Omit<
   model?: string;
 };
 
-function extractGeminiError(error: unknown): {
+export function extractGeminiError(error: unknown): {
   message: string;
   type: string;
   status?: number;
   code?: string;
+  retryAfterMs?: number;
 } {
-  if (!(error instanceof Error)) {
-    return {
-      message: String(error),
-      type: "gemini_error",
-    };
-  }
-
-  const apiError = error as Error & {
-    status?: unknown;
-    code?: unknown;
-  };
+  const outer = asRecord(error);
+  const parsedMessage = parseErrorMessage(
+    error instanceof Error ? error.message : undefined
+  );
+  const nested =
+    asRecord(outer?.error) ??
+    asRecord(parsedMessage?.error);
+  const response = asRecord(outer?.response);
+  const responseBody = asRecord(response?.data);
+  const candidates = [
+    outer,
+    nested,
+    parsedMessage,
+    response,
+    responseBody,
+  ].filter(
+    (candidate): candidate is Record<string, unknown> =>
+      candidate !== undefined
+  );
+  const status = candidates
+    .map(
+      (candidate) =>
+        readHttpStatus(candidate.status) ??
+        readHttpStatus(candidate.statusCode) ??
+        readHttpStatus(candidate.httpStatus) ??
+        readHttpStatus(candidate.code)
+    )
+    .find((candidate) => candidate !== undefined);
+  const rawCode = candidates
+    .map((candidate) => candidate.code ?? candidate.reason)
+    .find((candidate) => candidate !== undefined);
+  const symbolicStatus = candidates
+    .map((candidate) => candidate.status)
+    .find((candidate) => typeof candidate === "string");
+  const code = stringValue(symbolicStatus) ?? stringValue(rawCode);
+  const message =
+    (typeof nested?.message === "string" ? nested.message : undefined) ??
+    (error instanceof Error ? error.message : undefined) ??
+    candidates
+      .map((candidate) => candidate.message)
+      .find((candidate): candidate is string => typeof candidate === "string") ??
+    String(error);
+  const retryAfterMs =
+    readRetryAfter(response?.headers ?? outer?.headers ?? nested?.headers) ??
+    readRetryAfterMs(nested?.retryAfterMs) ??
+    readRetryAfter(nested?.retryAfter);
 
   return {
-    message: error.message,
-    type: error.name || "gemini_error",
-    ...(typeof apiError.status === "number"
-      ? { status: apiError.status }
-      : {}),
-    ...(typeof apiError.code === "string"
-      ? { code: apiError.code }
-      : {}),
+    message: redactCredentials(message),
+    type:
+      (typeof outer?.name === "string" && outer.name) ||
+      (error instanceof Error && error.name) ||
+      "gemini_error",
+    ...(status !== undefined ? { status } : {}),
+    ...(code ? { code } : {}),
+    ...(retryAfterMs !== undefined ? { retryAfterMs } : {}),
   };
+}
+
+function parseErrorMessage(message: string | undefined): Record<string, unknown> | undefined {
+  if (!message) {
+    return undefined;
+  }
+  try {
+    return asRecord(JSON.parse(message));
+  } catch {
+    return undefined;
+  }
+}
+
+function asRecord(value: unknown): Record<string, unknown> | undefined {
+  return typeof value === "object" && value !== null
+    ? (value as Record<string, unknown>)
+    : undefined;
+}
+
+function stringValue(value: unknown): string | undefined {
+  if (typeof value === "string") {
+    return value;
+  }
+  return typeof value === "number" ? String(value) : undefined;
+}
+
+function readHttpStatus(value: unknown): number | undefined {
+  const status =
+    typeof value === "number"
+      ? value
+      : typeof value === "string" && /^\d{3}$/.test(value)
+        ? Number(value)
+        : undefined;
+  return status !== undefined && status >= 100 && status <= 599
+    ? status
+    : undefined;
+}
+
+function readRetryAfter(headers: unknown): number | undefined {
+  const headerRecord = asRecord(headers);
+  let value: unknown;
+
+  if (
+    typeof headers === "object" &&
+    headers !== null &&
+    "get" in headers &&
+    typeof headers.get === "function"
+  ) {
+    value = headers.get("retry-after");
+  } else if (headerRecord) {
+    const entry = Object.entries(headerRecord).find(
+      ([name]) => name.toLowerCase() === "retry-after"
+    );
+    value = entry?.[1];
+  }
+
+  if (Array.isArray(value)) {
+    value = value[0];
+  }
+  if (typeof value !== "string" && typeof value !== "number") {
+    return undefined;
+  }
+
+  const seconds = Number(value);
+  if (Number.isFinite(seconds)) {
+    return Math.max(0, Math.round(seconds * 1000));
+  }
+
+  const date = Date.parse(String(value));
+  return Number.isNaN(date) ? undefined : Math.max(0, date - Date.now());
+}
+
+function readRetryAfterMs(value: unknown): number | undefined {
+  return typeof value === "number" && Number.isFinite(value)
+    ? Math.max(0, Math.round(value))
+    : undefined;
+}
+
+const fetchWithRetryAfter: typeof fetch = async (input, init) => {
+  const response = await fetch(input, init);
+  const retryAfterMs = readRetryAfter(response.headers);
+  if (response.ok || retryAfterMs === undefined) {
+    return response;
+  }
+
+  const bodyText = await response.clone().text();
+  let payload: unknown;
+  try {
+    payload = JSON.parse(bodyText);
+  } catch {
+    return response;
+  }
+  const payloadRecord = asRecord(payload);
+  const errorRecord = asRecord(payloadRecord?.error);
+  if (!payloadRecord || !errorRecord) {
+    return response;
+  }
+
+  const headers = new Headers();
+  headers.set(
+    "content-type",
+    response.headers.get("content-type") ?? "application/json"
+  );
+  return new Response(
+    JSON.stringify({
+      ...payloadRecord,
+      error: { ...errorRecord, retryAfterMs },
+    }),
+    {
+      status: response.status,
+      statusText: response.statusText,
+      headers,
+    }
+  );
+};
+
+function redactCredentials(message: string): string {
+  return message
+    .replace(/\bAIza[0-9A-Za-z_-]{20,}\b/g, "[REDACTED]")
+    .replace(/(api[_-]?key\s*[:=]\s*["']?)[^\s"'&,]+/gi, "$1[REDACTED]")
+    .replace(/\bBearer\s+[^\s"'&,]+/gi, "Bearer [REDACTED]");
 }
 
 export class GeminiAdapter extends AIProviderAdapter {
@@ -61,6 +218,7 @@ export class GeminiAdapter extends AIProviderAdapter {
       apiKey: config.apiKey,
       httpOptions: {
         timeout: this.timeout,
+        fetch: fetchWithRetryAfter,
       },
     });
   }
@@ -131,6 +289,9 @@ export class GeminiAdapter extends AIProviderAdapter {
             : {}),
           ...(details.code
             ? { code: details.code }
+            : {}),
+          ...(details.retryAfterMs !== undefined
+            ? { retryAfterMs: details.retryAfterMs }
             : {}),
         },
       };

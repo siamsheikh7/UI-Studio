@@ -47,6 +47,9 @@ interface GenerationServiceDependencies {
   providerFactory?: ProviderFactory;
   providerMetadata?: () => AIProviderMetadata;
   maxRetries?: number;
+  geminiFallbackModel?: string;
+  retrySleep?: (delayMs: number) => Promise<void>;
+  random?: () => number;
 }
 
 export interface PublicGeneration {
@@ -101,6 +104,9 @@ interface FailureInfo {
   message: string;
   statusCode: number;
   retryable: boolean;
+  providerStatus?: number;
+  providerCode?: string;
+  retryAfterMs?: number;
 }
 
 class GenerationRunError extends Error {
@@ -114,6 +120,9 @@ export class ProjectGenerationService {
   private readonly providerFactory: ProviderFactory;
   private readonly providerMetadata: () => AIProviderMetadata;
   private readonly maxRetries: number;
+  private readonly geminiFallbackModel: string | undefined;
+  private readonly retrySleep: (delayMs: number) => Promise<void>;
+  private readonly random: () => number;
 
   constructor(dependencies: GenerationServiceDependencies = {}) {
     this.providerFactory =
@@ -124,6 +133,15 @@ export class ProjectGenerationService {
 
     this.maxRetries =
       dependencies.maxRetries ?? env.AI_GENERATION_MAX_RETRIES;
+    this.geminiFallbackModel =
+      dependencies.geminiFallbackModel ?? env.GEMINI_FALLBACK_MODEL;
+    this.retrySleep =
+      dependencies.retrySleep ??
+      ((delayMs) =>
+        new Promise((resolve) => {
+          setTimeout(resolve, delayMs);
+        }));
+    this.random = dependencies.random ?? Math.random;
   }
 
   async generateForProject(
@@ -235,6 +253,7 @@ export class ProjectGenerationService {
 
       let projectClaimed = false;
       let attemptCount = 0;
+      let activeModel = metadata.model;
       let tokenUsage = emptyTokenUsage();
 
       try {
@@ -271,6 +290,9 @@ export class ProjectGenerationService {
           () => {
             attemptCount += 1;
           },
+          (model) => {
+            activeModel = model;
+          },
           (usage) => {
             tokenUsage = addTokenUsage(tokenUsage, usage);
           }
@@ -288,6 +310,7 @@ export class ProjectGenerationService {
               $set: {
                 status: "completed",
                 design: result.design,
+                model: result.model,
                 attemptCount,
                 promptTokens: tokenUsage.promptTokens,
                 completionTokens: tokenUsage.completionTokens,
@@ -348,6 +371,7 @@ export class ProjectGenerationService {
             {
               $set: {
                 status: "failed",
+                model: activeModel,
                 attemptCount,
                 promptTokens: tokenUsage.promptTokens,
                 completionTokens: tokenUsage.completionTokens,
@@ -564,8 +588,9 @@ export class ProjectGenerationService {
     input: GenerateProjectInput,
     metadata: AIProviderMetadata,
     onAttempt: () => void,
+    onModelChange: (model: string) => void,
     onUsage: (usage: AIResponse["usage"]) => void
-  ): Promise<{ design: Design }> {
+  ): Promise<{ design: Design; model: string }> {
     let adapter: AIProviderAdapter;
 
     try {
@@ -658,6 +683,13 @@ Do not include markdown fences.
 Do not include explanations outside JSON.`;
 
     let repairInstruction = "";
+    let activeModel = metadata.model;
+    let fallbackUsed = false;
+    const fallbackModel =
+      metadata.provider === "gemini" &&
+      this.geminiFallbackModel !== metadata.model
+        ? this.geminiFallbackModel
+        : undefined;
 
     let lastFailure: FailureInfo = {
       code: "invalid_design_output",
@@ -672,9 +704,18 @@ Do not include explanations outside JSON.`;
       attempt <= this.maxRetries + 1;
       attempt += 1
     ) {
+      logger.info(
+        {
+          provider: metadata.provider,
+          model: activeModel,
+          attempt,
+        },
+        "Starting AI provider generation attempt"
+      );
+
       const aiRequest = {
         provider: metadata.provider,
-        model: metadata.model,
+        model: activeModel,
 
         prompt: `Generate the complete Design JSON for this website:\n${JSON.stringify(
           requestContext,
@@ -697,16 +738,19 @@ Do not include explanations outside JSON.`;
         response = await adapter.sendRequest(aiRequest);
       } catch (error) {
         const failure = classifyProviderException(error);
+        const failedModel = activeModel;
 
         logger.error(
           {
             provider: metadata.provider,
-            model: metadata.model,
+            model: failedModel,
             attempt,
-            errorType:
-              error instanceof Error
-                ? error.name
-                : typeof error,
+            status: failure.providerStatus,
+            providerErrorCode: failure.providerCode,
+            retryAfterMs: failure.retryAfterMs,
+            errorType: error instanceof Error ? error.name : typeof error,
+            providerMessage:
+              error instanceof Error ? redactProviderMessage(error.message) : undefined,
           },
           "AI provider request failed"
         );
@@ -716,7 +760,37 @@ Do not include explanations outside JSON.`;
           attempt <= this.maxRetries
         ) {
           lastFailure = failure;
-          await waitBeforeRetry(attempt);
+          const nextModel = getFallbackModelForFailure({
+            provider: metadata.provider,
+            failure,
+            fallbackModel,
+            fallbackUsed,
+          });
+          if (nextModel) {
+            fallbackUsed = true;
+            activeModel = nextModel;
+            onModelChange(activeModel);
+          }
+          await this.waitBeforeRetry(
+            attempt,
+            failure,
+            failedModel,
+            metadata.provider,
+            nextModel
+          );
+          if (nextModel) {
+            logger.warn(
+              {
+                provider: metadata.provider,
+                model: failedModel,
+                fallbackModel: nextModel,
+                attempt,
+                status: failure.providerStatus,
+                providerErrorCode: failure.providerCode,
+              },
+              "Falling back to configured Gemini model"
+            );
+          }
           continue;
         }
 
@@ -727,25 +801,59 @@ Do not include explanations outside JSON.`;
 
       if (!response.success) {
         const failure = classifyProviderResponse(response);
+        const failedModel = activeModel;
         logger.error(
-  {
-    provider: metadata.provider,
-    model: metadata.model,
-    attempt,
-    errorType: response.error?.type,
-    errorCode: response.error?.code,
-    status: response.error?.status,
-    providerMessage: response.error?.message,
-  },
-  "AI provider returned an unsuccessful response"
-);
+          {
+            provider: metadata.provider,
+            model: failedModel,
+            attempt,
+            errorType: response.error?.type,
+            providerErrorCode: response.error?.code,
+            status: response.error?.status,
+            retryAfterMs: response.error?.retryAfterMs,
+            providerMessage: response.error?.message
+              ? redactProviderMessage(response.error.message)
+              : undefined,
+          },
+          "AI provider returned an unsuccessful response"
+        );
 
         if (
           failure.retryable &&
           attempt <= this.maxRetries
         ) {
           lastFailure = failure;
-          await waitBeforeRetry(attempt);
+          const nextModel = getFallbackModelForFailure({
+            provider: metadata.provider,
+            failure,
+            fallbackModel,
+            fallbackUsed,
+          });
+          if (nextModel) {
+            fallbackUsed = true;
+            activeModel = nextModel;
+            onModelChange(activeModel);
+          }
+          await this.waitBeforeRetry(
+            attempt,
+            failure,
+            failedModel,
+            metadata.provider,
+            nextModel
+          );
+          if (nextModel) {
+            logger.warn(
+              {
+                provider: metadata.provider,
+                model: failedModel,
+                fallbackModel: nextModel,
+                attempt,
+                status: failure.providerStatus,
+                providerErrorCode: failure.providerCode,
+              },
+              "Falling back to configured Gemini model"
+            );
+          }
           continue;
         }
 
@@ -761,6 +869,7 @@ Do not include explanations outside JSON.`;
 
         return {
           design: structured.parsed,
+          model: activeModel,
         };
       } catch (error) {
         if (!isDesignValidationFailure(error)) {
@@ -833,13 +942,59 @@ IMPORTANT:
 - Return JSON only.
 `;
 
-          await waitBeforeRetry(attempt);
+          await this.waitBeforeRetry(
+            attempt,
+            lastFailure,
+            activeModel,
+            metadata.provider
+          );
           continue;
         }
       }
     }
 
     throw new GenerationRunError(lastFailure);
+  }
+
+  private async waitBeforeRetry(
+    attempt: number,
+    failure: FailureInfo,
+    model: string,
+    provider: AIProvider,
+    fallbackModel?: string
+  ): Promise<void> {
+    const exponentialDelay = Math.min(
+      1000 * 2 ** (attempt - 1),
+      10_000
+    );
+    const randomValue = this.random();
+    const jitterFactor =
+      0.5 +
+      (Number.isFinite(randomValue)
+        ? Math.min(1, Math.max(0, randomValue))
+        : 0.5) *
+        0.5;
+    const delayMs = Math.min(
+      env.AI_REQUEST_TIMEOUT_MS,
+      Math.max(
+        Math.round(exponentialDelay * jitterFactor),
+        failure.retryAfterMs ?? 0
+      )
+    );
+
+    logger.warn(
+      {
+        provider,
+        model,
+        attempt,
+        status: failure.providerStatus,
+        providerErrorCode: failure.providerCode,
+        retryDelayMs: delayMs,
+        ...(fallbackModel ? { fallbackModel } : {}),
+      },
+      "Retrying AI provider request"
+    );
+    await this.retrySleep(delayMs);
   }
 
   private async resolveIdempotentRequest(
@@ -959,6 +1114,7 @@ IMPORTANT:
       const allowedDuration =
         env.AI_REQUEST_TIMEOUT_MS *
           (env.AI_GENERATION_MAX_RETRIES + 1) +
+        env.AI_REQUEST_TIMEOUT_MS * env.AI_GENERATION_MAX_RETRIES +
         30_000;
 
       if (
@@ -1203,10 +1359,19 @@ function classifyProviderResponse(
 ): FailureInfo {
   const error = response.error;
 
-  return classifyProviderError(
+  return {
+    ...classifyProviderError(
     `${error?.type ?? ""} ${error?.code ?? ""} ${error?.message ?? ""}`,
-    error?.status
-  );
+      error?.status
+    ),
+    ...(error?.status !== undefined
+      ? { providerStatus: error.status }
+      : {}),
+    ...(error?.code ? { providerCode: error.code } : {}),
+    ...(error?.retryAfterMs !== undefined
+      ? { retryAfterMs: error.retryAfterMs }
+      : {}),
+  };
 }
 
 function classifyProviderException(
@@ -1216,18 +1381,33 @@ function classifyProviderException(
     const apiError = error as Error & {
       status?: unknown;
       code?: unknown;
+      retryAfterMs?: unknown;
     };
 
-    return classifyProviderError(
-      `${error.name} ${error.message} ${
-        typeof apiError.code === "string"
-          ? apiError.code
-          : ""
-      }`,
+    const status =
       typeof apiError.status === "number"
-        ? apiError.status
-        : undefined
-    );
+      ? apiError.status
+      : undefined;
+    const code =
+      typeof apiError.code === "string" ||
+      typeof apiError.code === "number"
+      ? String(apiError.code)
+      : undefined;
+
+    return {
+      ...classifyProviderError(
+      `${error.name} ${error.message} ${
+        code ?? ""
+      }`,
+      status
+      ),
+      ...(status !== undefined ? { providerStatus: status } : {}),
+      ...(code ? { providerCode: code } : {}),
+      ...(typeof apiError.retryAfterMs === "number" &&
+      Number.isFinite(apiError.retryAfterMs)
+      ? { retryAfterMs: Math.max(0, apiError.retryAfterMs) }
+      : {}),
+    };
   }
 
   return classifyProviderError(String(error));
@@ -1239,21 +1419,7 @@ function classifyProviderError(
 ): FailureInfo {
   const normalized = details.toLowerCase();
 
-  if (
-    status === 408 ||
-    /timeout|timed out|etimedout|aborterror/.test(
-      normalized
-    )
-  ) {
-    return {
-      code: "provider_timeout",
-      message: "The AI provider timed out.",
-      statusCode: 504,
-      retryable: true,
-    };
-  }
-
-  if (status === 401) {
+  if (status === 401 || /unauthenticated|invalid api key/.test(normalized)) {
     return {
       code: "provider_authentication_failed",
       message:
@@ -1263,7 +1429,7 @@ function classifyProviderError(
     };
   }
 
-  if (status === 403) {
+  if (status === 403 || /permission_denied|permission denied/.test(normalized)) {
     return {
       code: "provider_permission_denied",
       message: "Gemini API access was denied.",
@@ -1272,7 +1438,7 @@ function classifyProviderError(
     };
   }
 
-  if (status === 404) {
+  if (status === 404 || /model_not_found|model not found|unsupported model/.test(normalized)) {
     return {
       code: "provider_model_not_found",
       message:
@@ -1282,7 +1448,7 @@ function classifyProviderError(
     };
   }
 
-  if (status === 400) {
+  if (status === 400 || status === 422 || /invalid_argument|malformed request/.test(normalized)) {
     return {
       code: "provider_invalid_request",
       message:
@@ -1308,10 +1474,26 @@ function classifyProviderError(
   }
 
   if (
+    status === 408 ||
+    status === 504 ||
+    (status === undefined &&
+      /timeout|timed out|etimedout|aborterror|deadline_exceeded|und_err_.*timeout/.test(
+        normalized
+      ))
+  ) {
+    return {
+      code: "provider_timeout",
+      message: "The AI provider timed out.",
+      statusCode: 504,
+      retryable: true,
+    };
+  }
+
+  if (
     (status !== undefined &&
       status >= 500 &&
       status <= 599) ||
-    /\b5\d\d\b|econnreset|econnrefused|enotfound|network|connection/.test(
+    /\b5\d\d\b|unavailable|internal|econnreset|econnrefused|enotfound|eai_again|enetunreach|econnaborted|network|connection|fetch failed/.test(
       normalized
     )
   ) {
@@ -1319,7 +1501,7 @@ function classifyProviderError(
       code: "provider_unavailable",
       message:
         "The AI provider is temporarily unavailable.",
-      statusCode: 503,
+      statusCode: status ?? 503,
       retryable: true,
     };
   }
@@ -1331,6 +1513,31 @@ function classifyProviderError(
     statusCode: 502,
     retryable: false,
   };
+}
+
+function getFallbackModelForFailure(options: {
+  provider: AIProvider;
+  failure: FailureInfo;
+  fallbackModel: string | undefined;
+  fallbackUsed: boolean;
+}): string | undefined {
+  if (
+    options.provider === "gemini" &&
+    options.failure.retryable &&
+    options.failure.providerStatus === 503 &&
+    options.fallbackModel &&
+    !options.fallbackUsed
+  ) {
+    return options.fallbackModel;
+  }
+  return undefined;
+}
+
+function redactProviderMessage(message: string): string {
+  return message
+    .replace(/\bAIza[0-9A-Za-z_-]{20,}\b/g, "[REDACTED]")
+    .replace(/(api[_-]?key\s*[:=]\s*["']?)[^\s"'&,]+/gi, "$1[REDACTED]")
+    .replace(/\bBearer\s+[^\s"'&,]+/gi, "Bearer [REDACTED]");
 }
 
 function normalizeGenerationFailure(
@@ -1415,13 +1622,3 @@ function addTokenUsage(
   };
 }
 
-function waitBeforeRetry(attempt: number): Promise<void> {
-  const delay = Math.min(
-    1000 * 2 ** (attempt - 1),
-    10000
-  );
-
-  return new Promise((resolve) => {
-    setTimeout(resolve, delay);
-  });
-}

@@ -33,6 +33,7 @@ export interface ProviderError {
   type: string;
   code?: string;
   status?: number;
+  retryAfterMs?: number;
 }
 
 export interface AIResponse {
