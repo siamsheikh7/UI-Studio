@@ -4,7 +4,10 @@ import mongoose, { Types } from "mongoose";
 import { z } from "zod";
 
 import { designSchema, type Design } from "@ui-studio/shared";
-import { env } from "../config/env.js";
+import {
+  DEFAULT_GEMINI_FALLBACK_MODELS,
+  env,
+} from "../config/env.js";
 
 import {
   AIProviderConfigurationError,
@@ -49,8 +52,10 @@ interface GenerationServiceDependencies {
   maxRetries?: number;
   geminiFallbackModel?: string;
   geminiFallbackModels?: string[];
+  requestTimeoutMs?: number;
   retrySleep?: (delayMs: number) => Promise<void>;
   random?: () => number;
+  now?: () => number;
 }
 
 export interface PublicGeneration {
@@ -122,8 +127,10 @@ export class ProjectGenerationService {
   private readonly providerMetadata: () => AIProviderMetadata;
   private readonly maxRetries: number;
   private readonly geminiFallbackModels: string[];
+  private readonly requestTimeoutMs: number;
   private readonly retrySleep: (delayMs: number) => Promise<void>;
   private readonly random: () => number;
+  private readonly now: () => number;
 
   constructor(dependencies: GenerationServiceDependencies = {}) {
     this.providerFactory =
@@ -134,6 +141,8 @@ export class ProjectGenerationService {
 
     this.maxRetries =
       dependencies.maxRetries ?? env.AI_GENERATION_MAX_RETRIES;
+    this.requestTimeoutMs =
+      dependencies.requestTimeoutMs ?? env.AI_REQUEST_TIMEOUT_MS;
     const configuredFallbackModels =
       dependencies.geminiFallbackModels ?? env.GEMINI_FALLBACK_MODELS;
     const legacyFallbackModel =
@@ -144,7 +153,7 @@ export class ProjectGenerationService {
           ? configuredFallbackModels
           : legacyFallbackModel
             ? [legacyFallbackModel]
-            : []
+            : DEFAULT_GEMINI_FALLBACK_MODELS
       ),
     ];
     this.retrySleep =
@@ -154,6 +163,7 @@ export class ProjectGenerationService {
           setTimeout(resolve, delayMs);
         }));
     this.random = dependencies.random ?? Math.random;
+    this.now = dependencies.now ?? (() => Date.now());
   }
 
   async generateForProject(
@@ -713,17 +723,56 @@ Do not include explanations outside JSON.`;
       statusCode: 502,
       retryable: false,
     };
+    const requestDeadline =
+      metadata.provider === "gemini"
+        ? this.now() + this.requestTimeoutMs
+        : undefined;
 
     for (
       let attempt = 1;
       attempt <= this.maxRetries + 1;
       attempt += 1
     ) {
+      const remainingBudgetMs =
+        requestDeadline === undefined
+          ? undefined
+          : requestDeadline - this.now();
+      if (remainingBudgetMs !== undefined && remainingBudgetMs <= 0) {
+        logger.error(
+          {
+            provider: metadata.provider,
+            model: activeModel,
+            attempt,
+            finalFailureReason: lastFailure.providerCode ?? lastFailure.code,
+            status: lastFailure.providerStatus ?? null,
+          },
+          "Gemini generation exhausted its timeout budget"
+        );
+        throw new GenerationRunError(lastFailure);
+      }
+
+      const attemptTimeoutMs =
+        remainingBudgetMs === undefined
+          ? undefined
+          : Math.max(
+              1,
+              Math.min(
+                Math.floor(
+                  this.requestTimeoutMs / (this.maxRetries + 1)
+                ),
+                Math.floor(remainingBudgetMs)
+              )
+            );
+      const attemptStartedAt = this.now();
+
       logger.info(
         {
           provider: metadata.provider,
           model: activeModel,
           attempt,
+          ...(attemptTimeoutMs !== undefined
+            ? { timeoutMs: attemptTimeoutMs }
+            : {}),
         },
         "Starting AI provider generation attempt"
       );
@@ -743,6 +792,9 @@ Do not include explanations outside JSON.`;
         temperature: 0.4,
         maxTokens: 6000,
         responseFormat: "json" as const,
+        ...(attemptTimeoutMs !== undefined
+          ? { timeoutMs: attemptTimeoutMs }
+          : {}),
       };
 
       let response: AIResponse;
@@ -760,6 +812,7 @@ Do not include explanations outside JSON.`;
             provider: metadata.provider,
             model: failedModel,
             attempt,
+            durationMs: Math.max(0, this.now() - attemptStartedAt),
             status: failure.providerStatus ?? null,
             providerErrorCode: failure.providerCode ?? failure.code,
             retryAfterMs: failure.retryAfterMs,
@@ -785,18 +838,18 @@ Do not include explanations outside JSON.`;
           (!hasConfiguredFallbacks || nextModel)
         ) {
           lastFailure = failure;
-          if (nextModel) {
-            activeModel = nextModel;
-            onModelChange(activeModel);
-          }
-          await this.waitBeforeRetry(
+          const retried = await this.waitBeforeRetry(
             attempt,
             failure,
             failedModel,
             metadata.provider,
-            nextModel
+            nextModel,
+            requestDeadline,
+            this.maxRetries + 1 - attempt
           );
-          if (nextModel) {
+          if (retried && nextModel) {
+            activeModel = nextModel;
+            onModelChange(activeModel);
             logger.warn(
               {
                 provider: metadata.provider,
@@ -809,9 +862,23 @@ Do not include explanations outside JSON.`;
               "Falling back to configured Gemini model"
             );
           }
-          continue;
+          if (retried) {
+            continue;
+          }
         }
 
+        logger.error(
+          {
+            provider: metadata.provider,
+            model: failedModel,
+            attempt,
+            durationMs: Math.max(0, this.now() - attemptStartedAt),
+            status: failure.providerStatus ?? null,
+            providerErrorCode: failure.providerCode ?? failure.code,
+            finalFailureReason: failure.providerCode ?? failure.code,
+          },
+          "AI generation terminated after provider failure"
+        );
         throw new GenerationRunError(failure);
       }
 
@@ -820,11 +887,13 @@ Do not include explanations outside JSON.`;
       if (!response.success) {
         const failure = classifyProviderResponse(response);
         const failedModel = activeModel;
+        const durationMs = Math.max(0, this.now() - attemptStartedAt);
         logger.error(
           {
             provider: metadata.provider,
             model: failedModel,
             attempt,
+            durationMs,
             errorType: response.error?.type,
             providerErrorCode: failure.providerCode ?? failure.code,
             status: response.error?.status,
@@ -849,18 +918,18 @@ Do not include explanations outside JSON.`;
           (!hasConfiguredFallbacks || nextModel)
         ) {
           lastFailure = failure;
-          if (nextModel) {
-            activeModel = nextModel;
-            onModelChange(activeModel);
-          }
-          await this.waitBeforeRetry(
+          const retried = await this.waitBeforeRetry(
             attempt,
             failure,
             failedModel,
             metadata.provider,
-            nextModel
+            nextModel,
+            requestDeadline,
+            this.maxRetries + 1 - attempt
           );
-          if (nextModel) {
+          if (retried && nextModel) {
+            activeModel = nextModel;
+            onModelChange(activeModel);
             logger.warn(
               {
                 provider: metadata.provider,
@@ -873,11 +942,35 @@ Do not include explanations outside JSON.`;
               "Falling back to configured Gemini model"
             );
           }
-          continue;
+          if (retried) {
+            continue;
+          }
         }
 
+        logger.error(
+          {
+            provider: metadata.provider,
+            model: failedModel,
+            attempt,
+            durationMs,
+            status: failure.providerStatus ?? null,
+            providerErrorCode: failure.providerCode ?? failure.code,
+            finalFailureReason: failure.providerCode ?? failure.code,
+          },
+          "AI generation terminated after provider failure"
+        );
         throw new GenerationRunError(failure);
       }
+
+      logger.info(
+        {
+          provider: metadata.provider,
+          model: activeModel,
+          attempt,
+          durationMs: Math.max(0, this.now() - attemptStartedAt),
+        },
+        "AI provider request completed"
+      );
 
       try {
         const structured =
@@ -961,17 +1054,33 @@ IMPORTANT:
 - Return JSON only.
 `;
 
-          await this.waitBeforeRetry(
+          const retried = await this.waitBeforeRetry(
             attempt,
             lastFailure,
             activeModel,
-            metadata.provider
+            metadata.provider,
+            undefined,
+            requestDeadline,
+            this.maxRetries + 1 - attempt
           );
-          continue;
+          if (retried) {
+            continue;
+          }
         }
       }
     }
 
+    logger.error(
+      {
+        provider: metadata.provider,
+        model: activeModel,
+        attempt: this.maxRetries + 1,
+        finalFailureReason:
+          lastFailure.providerCode ?? lastFailure.code,
+        status: lastFailure.providerStatus ?? null,
+      },
+      "AI generation failed after exhausting attempts"
+    );
     throw new GenerationRunError(lastFailure);
   }
 
@@ -980,8 +1089,10 @@ IMPORTANT:
     failure: FailureInfo,
     model: string,
     provider: AIProvider,
-    fallbackModel?: string
-  ): Promise<void> {
+    fallbackModel?: string,
+    requestDeadline?: number,
+    remainingAttempts = 0
+  ): Promise<boolean> {
     const exponentialDelay = Math.min(
       1000 * 2 ** (attempt - 1),
       10_000
@@ -993,8 +1104,39 @@ IMPORTANT:
         ? Math.min(1, Math.max(0, randomValue))
         : 0.5) *
         0.5;
+    const delayLimitMs =
+      requestDeadline === undefined
+        ? env.AI_REQUEST_TIMEOUT_MS
+        : Math.max(
+            0,
+            requestDeadline - this.now() - remainingAttempts
+          );
+    if (
+      delayLimitMs <= 0 ||
+      (failure.retryAfterMs !== undefined &&
+        failure.retryAfterMs > delayLimitMs)
+    ) {
+      logger.warn(
+        {
+          provider,
+          model,
+          attempt,
+          status: failure.providerStatus ?? null,
+          providerErrorCode: failure.providerCode ?? failure.code,
+          retryAfterMs: failure.retryAfterMs,
+          remainingBudgetMs:
+            requestDeadline === undefined
+              ? undefined
+              : Math.max(0, requestDeadline - this.now()),
+          ...(fallbackModel ? { fallbackModel } : {}),
+        },
+        "Skipping retry because the remaining generation budget is insufficient"
+      );
+      return false;
+    }
+
     const delayMs = Math.min(
-      env.AI_REQUEST_TIMEOUT_MS,
+      delayLimitMs,
       Math.max(
         Math.round(exponentialDelay * jitterFactor),
         failure.retryAfterMs ?? 0
@@ -1014,6 +1156,7 @@ IMPORTANT:
       "Retrying AI provider request"
     );
     await this.retrySleep(delayMs);
+    return true;
   }
 
   private async resolveIdempotentRequest(
@@ -1131,10 +1274,11 @@ IMPORTANT:
 
     if (active) {
       const allowedDuration =
-        env.AI_REQUEST_TIMEOUT_MS *
-          (env.AI_GENERATION_MAX_RETRIES + 1) +
-        env.AI_REQUEST_TIMEOUT_MS * env.AI_GENERATION_MAX_RETRIES +
-        30_000;
+        active.provider === "gemini"
+          ? env.AI_REQUEST_TIMEOUT_MS + 30_000
+          : env.AI_REQUEST_TIMEOUT_MS *
+              (env.AI_GENERATION_MAX_RETRIES * 2 + 1) +
+            30_000;
 
       if (
         Date.now() - active.startedAt.getTime() <=

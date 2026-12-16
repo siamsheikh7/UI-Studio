@@ -225,9 +225,19 @@ export class GeminiAdapter extends AIProviderAdapter {
 
   async sendRequest(request: AIRequest): Promise<AIResponse> {
     const model = request.model ?? this.config.model;
+    const client =
+      request.timeoutMs === undefined
+        ? this.client
+        : new GoogleGenAI({
+            apiKey: this.config.apiKey,
+            httpOptions: {
+              timeout: request.timeoutMs,
+              fetch: fetchWithRetryAfter,
+            },
+          });
 
     try {
-      const response = await this.client.models.generateContent({
+      const response = await client.models.generateContent({
         model,
         contents: request.prompt,
         config: {

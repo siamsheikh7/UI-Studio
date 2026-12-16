@@ -5,6 +5,7 @@ import { after, before, test } from "node:test";
 import { AIProviderConfigurationError } from "../dist/ai/providers/provider.factory.js";
 import { AIProviderAdapter } from "../dist/ai/providers/provider.interface.js";
 import { createApp } from "../dist/app.js";
+import { env } from "../dist/config/env.js";
 import {
   connectDB,
   disconnectDB,
@@ -462,6 +463,11 @@ test("authenticated synchronous AI generation and persisted history", async (t) 
       assert.equal(providerCalls.at(-2).model, "gemini-3.5-flash-lite");
       assert.equal(providerCalls.at(-1).model, "gemini-3.8-flash");
       assert.equal(
+        providerCalls.at(-2).timeoutMs,
+        Math.floor(env.AI_REQUEST_TIMEOUT_MS / 3)
+      );
+      assert.ok(providerCalls.at(-1).timeoutMs > 0);
+      assert.equal(
         providerCalls.at(-2).prompt,
         providerCalls.at(-1).prompt
       );
@@ -475,6 +481,129 @@ test("authenticated synchronous AI generation and persisted history", async (t) 
       );
     } finally {
       configuredProvider = { provider: "openai", model: "mock-model" };
+    }
+  });
+
+  await t.test("shares the Gemini timeout budget across 503 fallbacks and a 504", async () => {
+    let fakeNow = 0;
+    const timedResponses = [
+      failureResponse(503, "UNAVAILABLE", "primary model busy"),
+      failureResponse(503, "UNAVAILABLE", "first fallback busy"),
+      failureResponse(504, "DEADLINE_EXCEEDED", "second fallback timed out"),
+    ];
+    const callsBefore = providerCalls.length;
+    const delays = [];
+    const timedGenerationService = new ProjectGenerationService({
+      providerMetadata: () => ({
+        provider: "gemini",
+        model: "gemini-3.5-flash-lite",
+      }),
+      providerFactory: (provider) => {
+        const adapter = new MockAIAdapter(
+          provider,
+          timedResponses,
+          providerCalls
+        );
+        const sendRequest = adapter.sendRequest.bind(adapter);
+        adapter.sendRequest = async (request) => {
+          if (providerCalls.length - callsBefore === 2) {
+            fakeNow += request.timeoutMs;
+          }
+          return sendRequest(request);
+        };
+        return adapter;
+      },
+      geminiFallbackModels: ["gemini-3.8-flash", "gemini-3.6-flash"],
+      maxRetries: 2,
+      requestTimeoutMs: 6000,
+      now: () => fakeNow,
+      random: () => 0.5,
+      retrySleep: async (delayMs) => {
+        delays.push(delayMs);
+        fakeNow += delayMs;
+      },
+    });
+
+    await assert.rejects(
+      timedGenerationService.generateForProject(
+        owner.user.id,
+        project.id,
+        { requirements, preferences },
+        "gemini-shared-timeout-budget"
+      ),
+      (error) => {
+        assert.equal(error.statusCode, 504);
+        return true;
+      }
+    );
+
+    const calls = providerCalls.slice(callsBefore);
+    assert.deepEqual(
+      calls.map((call) => call.model),
+      [
+        "gemini-3.5-flash-lite",
+        "gemini-3.8-flash",
+        "gemini-3.6-flash",
+      ]
+    );
+    assert.deepEqual(
+      calls.map((call) => call.timeoutMs),
+      [2000, 2000, 2000]
+    );
+    assert.deepEqual(delays, [750, 1500]);
+    assert.equal(fakeNow, 4250);
+
+    const failedGeneration = await Generation.findOne({
+      projectId: project.id,
+      idempotencyKey: "gemini-shared-timeout-budget",
+    }).exec();
+    assert.equal(failedGeneration.status, "failed");
+    assert.equal(failedGeneration.attemptCount, 3);
+    assert.equal(failedGeneration.model, "gemini-3.6-flash");
+    assert.equal(failedGeneration.error.code, "provider_timeout");
+  });
+
+  await t.test("uses verified fallbacks when no fallback environment value is set", async () => {
+    const previousFallbackModels = env.GEMINI_FALLBACK_MODELS;
+    const previousFallbackModel = env.GEMINI_FALLBACK_MODEL;
+    env.GEMINI_FALLBACK_MODELS = [];
+    env.GEMINI_FALLBACK_MODEL = undefined;
+
+    try {
+      const defaultFallbackService = new ProjectGenerationService({
+        providerMetadata: () => ({
+          provider: "gemini",
+          model: "gemini-3.5-flash-lite",
+        }),
+        providerFactory: (provider) =>
+          new MockAIAdapter(provider, queuedResponses, providerCalls),
+        maxRetries: 2,
+        random: () => 0.5,
+        retrySleep: async (delayMs) => {
+          retryDelays.push(delayMs);
+        },
+      });
+      const callsBefore = providerCalls.length;
+      queuedResponses.push(
+        failureResponse(503, "UNAVAILABLE", "primary model busy"),
+        successResponse(makeDesign("Default Fallback Design"))
+      );
+
+      const result = await defaultFallbackService.generateForProject(
+        owner.user.id,
+        project.id,
+        { requirements, preferences },
+        "gemini-default-fallback"
+      );
+
+      assert.equal(result.generation.model, "gemini-3.8-flash");
+      assert.equal(result.generation.attemptCount, 2);
+      assert.equal(providerCalls.length, callsBefore + 2);
+      assert.equal(providerCalls.at(-2).model, "gemini-3.5-flash-lite");
+      assert.equal(providerCalls.at(-1).model, "gemini-3.8-flash");
+    } finally {
+      env.GEMINI_FALLBACK_MODELS = previousFallbackModels;
+      env.GEMINI_FALLBACK_MODEL = previousFallbackModel;
     }
   });
 
@@ -610,7 +739,7 @@ test("authenticated synchronous AI generation and persisted history", async (t) 
     const history = await request(generationPath, { token: owner.accessToken });
     assert.equal(history.status, 200);
     const historyPayload = await history.json();
-    assert.equal(historyPayload.pagination.total, 16);
+    assert.equal(historyPayload.pagination.total, 18);
     assert.ok(
       historyPayload.data.every((generation) => generation.design === undefined)
     );

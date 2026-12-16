@@ -20,6 +20,7 @@ export interface AIRequest {
   maxTokens?: number;
   systemPrompt?: string;
   responseFormat?: "text" | "json";
+  timeoutMs?: number;
 }
 
 export interface TokenUsage {

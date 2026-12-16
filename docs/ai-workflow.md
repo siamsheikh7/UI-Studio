@@ -210,11 +210,12 @@ const designSchema = z.object({
 ## Error Handling
 
 - Transient provider failures (timeouts, network errors, HTTP 429, and HTTP 5xx) → Retry with capped exponential backoff, jitter, and Gemini `Retry-After` support. `AI_GENERATION_MAX_RETRIES` is limited to 0–2 retries.
-- Gemini transient failures → Configure the ordered `GEMINI_FALLBACK_MODELS` list with up to two verified model IDs (for example, `gemini-3.8-flash,gemini-3.6-flash`). Each distinct model is tried at most once per generation within the existing 0–2 retry budget; repeated model IDs and the primary model are skipped. The legacy `GEMINI_FALLBACK_MODEL` setting remains supported when the list is empty. No fallback occurs for authentication, permission, invalid-request, or unsupported-model errors.
-- Provider errors → Internal logs include provider/model, attempt, HTTP status, provider code, and retry delay; credentials are redacted and provider details are not returned to clients.
+- Gemini transient failures → By default, the ordered fallback chain is `gemini-3.8-flash`, then `gemini-3.6-flash`. Override it with `GEMINI_FALLBACK_MODELS` containing up to two verified model IDs, for example `GEMINI_FALLBACK_MODELS=gemini-3.6-flash,gemini-3.8-flash`. Each distinct model is tried at most once per generation within the existing 0–2 retry budget; repeated model IDs and the primary model are skipped. The legacy `GEMINI_FALLBACK_MODEL` setting remains supported when the list is empty. No fallback occurs for authentication, permission, invalid-request, or unsupported-model errors.
+- Gemini timeout → `AI_REQUEST_TIMEOUT_MS` is a shared budget for Gemini model requests and retry delays. Each model attempt is capped at an even share of that budget (based on the configured maximum attempts), further limited by remaining time, so one slow model cannot consume the whole budget before fallback. A provider `Retry-After` longer than the remaining budget ends retries instead of being ignored.
+- Provider errors → Internal logs include provider/model, attempt duration, HTTP status, provider code, retry delay, and final failure reason; credentials are redacted and provider details are not returned to clients.
 - Schema validation failures → Self-healing agent attempts fix
 - Token limits → Chunk and process incrementally
-- Timeout → Retry within the configured request timeout and retry limit
+- Timeout → Retry only while the shared Gemini request budget and configured retry limit allow it.
 
 ## Monitoring
 
