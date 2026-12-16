@@ -727,18 +727,18 @@ Do not include explanations outside JSON.`;
 
       if (!response.success) {
         const failure = classifyProviderResponse(response);
-
         logger.error(
-          {
-            provider: metadata.provider,
-            model: metadata.model,
-            attempt,
-            errorType: response.error?.type,
-            errorCode: response.error?.code,
-            status: response.error?.status,
-          },
-          "AI provider returned an unsuccessful response"
-        );
+  {
+    provider: metadata.provider,
+    model: metadata.model,
+    attempt,
+    errorType: response.error?.type,
+    errorCode: response.error?.code,
+    status: response.error?.status,
+    providerMessage: response.error?.message,
+  },
+  "AI provider returned an unsuccessful response"
+);
 
         if (
           failure.retryable &&
@@ -1415,13 +1415,13 @@ function addTokenUsage(
   };
 }
 
-function waitBeforeRetry(
-  attempt: number
-): Promise<void> {
+function waitBeforeRetry(attempt: number): Promise<void> {
+  const delay = Math.min(
+    1000 * 2 ** (attempt - 1),
+    10000
+  );
+
   return new Promise((resolve) => {
-    setTimeout(
-      resolve,
-      200 * 2 ** (attempt - 1)
-    );
+    setTimeout(resolve, delay);
   });
 }
